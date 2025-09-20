@@ -32,30 +32,30 @@ import java.util.UUID;
 public class DisplayGvo {
 
   public static DisplayStand.Obj loadObj(byte[] fileBytes) {
-    List<Double> pointList = new ArrayList<>();
-    List<Integer> faceList = new ArrayList<>();
+    List<Double> verticesList = new ArrayList<>();
+    List<Integer> facesList = new ArrayList<>();
     for (String line : new String(fileBytes).split("\r?\n")) {
       String[] s = line.split("\\s+");
       switch (s[0]) {
         case "v":
-          for (int i = 1; i < 4; i++) pointList.add(Double.parseDouble(s[i]));
+          for (int i = 1; i < 4; i++) verticesList.add(Double.parseDouble(s[i]));
           break;
         case "f":
           for (int t = 3; t < s.length; t++)
             for (int i : new int[]{1, t - 1, t})
-              faceList.add(Integer.parseInt(s[i].split("/")[0]));
+              facesList.add(Integer.parseInt(s[i].split("/")[0]));
           break;
         //default:
         //  System.out.println(s);
       }
     }
-    int pointSize = pointList.size();
-    double[] points = new double[pointSize];
-    for (int i = 0; i < pointSize; i++) points[i] = pointList.get(i).floatValue();
-    int faceSize = faceList.size();
-    int[] faces = new int[faceSize];
-    for (int i = 0; i < faceSize; i++) faces[i] = faceList.get(i) - 1;
-    return new DisplayStand.Obj(UUID.nameUUIDFromBytes(fileBytes).toString(), points, faces);
+    int verticesSize = verticesList.size();
+    double[] vertices = new double[verticesSize];
+    for (int i = 0; i < verticesSize; i++) vertices[i] = verticesList.get(i).floatValue();
+    int facesSize = facesList.size();
+    int[] faces = new int[facesSize];
+    for (int i = 0; i < facesSize; i++) faces[i] = facesList.get(i) - 1;
+    return new DisplayStand.Obj(UUID.nameUUIDFromBytes(fileBytes).toString(), vertices, faces);
   }
 
   public static DisplayStand.Obj loadGvo(byte[] fileBytes) {
@@ -65,13 +65,28 @@ public class DisplayGvo {
     String signature = new String(signatureByte);
     if (!"GVO".equals(signature)) throw new IllegalStateException("GVO wrong signature: " + signature);
     short format = buffer.getShort();
-    short pointsSize = buffer.getShort();
-    double[] points = new double[pointsSize * 3];
-    for (int i = 0; i < pointsSize * 3; i++) points[i] = buffer.getShort();
+    if ((format | 0x1F) != 0x1F || (format & 3) != 3) throw new IllegalStateException("GVO wrong format: " + format);
+    short verticesSize = buffer.getShort();
+    double[] vertices = new double[verticesSize * 3];
+    for (int i = 0; i < verticesSize * 3; i++) vertices[i] = buffer.getShort();
     short facesSize = buffer.getShort();
     int[] faces = new int[facesSize * 3];
     for (int i = 0; i < facesSize * 3; i++) faces[i] = buffer.getShort();
-    return new DisplayStand.Obj(UUID.nameUUIDFromBytes(fileBytes).toString(), points, faces);
+    DisplayStand.Obj obj = new DisplayStand.Obj(UUID.nameUUIDFromBytes(fileBytes).toString(), vertices, faces);
+    if ((format & 0x04) != 0) {
+      obj.normalsFaces = new double[facesSize * 3];
+      for (int i = 0; i < facesSize * 3; i++) obj.normalsFaces[i] = buffer.getShort();
+    }
+    if ((format & 0x08) != 0) {
+      obj.normalsVertices = new double[verticesSize * 3];
+      for (int i = 0; i < verticesSize * 3; i++) obj.normalsVertices[i] = buffer.getShort();
+    }
+    if ((format & 0x10) != 0) {
+      obj.texture = new int[facesSize * 6];
+      for (int i = 0; i < facesSize * 6; i++) obj.texture[i] = buffer.get() & 0xFF;
+    }
+    if (buffer.remaining() != 0) throw new IllegalStateException();
+    return obj;
   }
 
   public static DisplayStand.Obj loadObj(String fileName) {
@@ -87,7 +102,9 @@ public class DisplayGvo {
       case ".GVO": obj = loadGvo(bytes); break;
       default: throw new IllegalStateException(fileName);
     }
-    obj.id = fileName;
+    obj.id = (obj.vertices == null ? "-" : "v") + (obj.faces == null ? "-" : "f") +
+        (obj.normalsFaces == null ? "-" : "F") + (obj.normalsVertices == null ? "-" : "V") +
+        (obj.texture == null ? "-" : "t") + " " + fileName;
     return obj;
   }
 
@@ -119,9 +136,10 @@ public class DisplayGvo {
   public static void main(String[] args) {
     DisplayGvo displayGvo = new DisplayGvo();
     ArrayList<DisplayStand.Obj> objs = new ArrayList<>();
+    DisplayStand.Obj test = loadObj("assets/RCUBE.GVO");
     DisplayStand.Obj teapot = loadObj("assets/obj/teapot.obj");
-    DisplayStand.Obj goat = loadObj("assets/obj/goat-3d-model/Goat-bl.obj");
-    DisplayStand.Obj shed = loadObj("assets/obj/y82qajfpzeo0-FBX/Building_dnt_V02.obj");
+    DisplayStand.Obj goat = loadObj("assets/obj/Goat-bl.obj");
+    DisplayStand.Obj shed = loadObj("assets/obj/Building_dnt_V02.obj");
     objs.addAll(List.of(DisplayStand.Obj.TETRAHEDRON, teapot, goat, shed));
     findFiles("assets/*.GVO").stream().sorted().forEach(s -> objs.add(loadObj(s)));
 
@@ -129,7 +147,7 @@ public class DisplayGvo {
     try (DisplayStand displayStand = new DisplayStand()) {
       displayGvo.displayStand = displayStand;
       displayStand.setKeyListener(displayGvo::keyListener);
-//      displayStand.setObj(duck1);
+      displayStand.setObj(loadObj("assets/CUBE.GVO"));
       displayStand.open();
     }
     System.out.println("exit to dos");
