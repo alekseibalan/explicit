@@ -28,6 +28,7 @@ import javafx.scene.PointLight;
 import javafx.scene.Scene;
 import javafx.scene.SceneAntialiasing;
 import javafx.scene.SubScene;
+import javafx.scene.image.Image;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
@@ -41,38 +42,34 @@ import javafx.scene.transform.Rotate;
 import javafx.scene.transform.Translate;
 import javafx.stage.Stage;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Instant;
 import java.util.function.Consumer;
 
 public class DisplayStand implements AutoCloseable {
 
   public static class Obj {
-    public static final Obj TETRAHEDRON = new Obj("tetrahedron",
-        new double[]{1, 1, 1, -1, -1, 1, -1, 1, -1, 1, -1, -1}, new int[]{0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3});
+    public static final Obj TETRAHEDRON = createTetrahedron();
+    private static Obj createTetrahedron() {
+      Obj obj = new Obj();
+      obj.id = "tetrahedron";
+      obj.vertex = new double[]{1, 1, 1, -1, -1, 1, -1, 1, -1, 1, -1, -1};
+      int[] face = new int[]{0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3};
+      obj.face = new int[face.length * 3];
+      for (int i = 0; i < face.length; i++) obj.face[i * 3] = face[i];
+      return obj;
+    }
+    public int[] face; // vertex, normal, texture
+    public double[] vertex;
+    public double[] normal;
+    public double[] texture; // Y-up, as in .obj
+    public BufferedImage image;
     public String id;
-    public double[] vertices;
-    public int[] faces;
-    public double[] normalsFaces;
-    public double[] normalsVertices;
-    public int[] texture;
-    public Obj(String id, double[] vertices, int[] faces) {
-      this.id = id;
-      this.vertices = vertices;
-      this.faces = faces;
-    }
-    public Obj() {
-      this("", new double[0], new int[0]);
-    }
-    public double getMaxPoint() {
-      double maxPoint = 0;
-      for (int i = 0; i < vertices.length;) {
-        double x = vertices[i++];
-        double y = vertices[i++];
-        double z = vertices[i++];
-        maxPoint = Math.max(maxPoint, x * x + y * y + z * z);
-      }
-      return Math.sqrt(maxPoint);
-    }
   }
 
   private final Rotate rd;
@@ -158,42 +155,75 @@ public class DisplayStand implements AutoCloseable {
   }
 
   public void setObj(Obj obj) {
-    // points
-    double pointMax = obj.getMaxPoint();
-    float[] vertices = new float[obj.vertices.length];
+    // normal
+    boolean useNormal = obj.normal != null;
+    float[] normals = null;
+    if (useNormal) {
+      normals = new float[obj.normal.length];
+      for (int i = 0; i < normals.length; i++) normals[i] = (float) obj.normal[i];
+    }
+
+    // face
+    int[] faces = new int[obj.face.length / 3 * (useNormal ? 3 : 2)];
+    for (int i = 0, j = 0; i < faces.length;) {
+      faces[i++] = obj.face[j++]; // v
+      faces[i] = obj.face[j++]; // n
+      if (useNormal) i++;
+      faces[i++] = Math.max(0, obj.face[j++]); // t
+    }
+
+    // vertex
+    double maxPoint = 0;
+    for (int i = 0; i < obj.vertex.length;) {
+      double x = obj.vertex[i++];
+      double y = obj.vertex[i++];
+      double z = obj.vertex[i++];
+      maxPoint = Math.max(maxPoint, x * x + y * y + z * z);
+    }
+    if (maxPoint == 0) maxPoint = 1;
+    maxPoint = Math.sqrt(maxPoint);
+    float[] points = new float[obj.vertex.length];
     // manually scaling points because meshView.setScaleX(), .setScaleY() don't work as expected
-    for (int i = 0; i < vertices.length; i++) vertices[i] = (float) (obj.vertices[i] / pointMax);
+    for (int i = 0; i < points.length; i++) points[i] = (float) (obj.vertex[i] / maxPoint);
 
-    // faces #1
-    int useNormals = (obj.normalsFaces == null ? 0 : 1) | (obj.normalsVertices == null ? 0 : 2);
-    if (useNormals == 3) useNormals = 2; // cannot use both
-    int faceElements = useNormals > 0 ? 3 : 2;
-    int[] faces = new int[obj.faces.length * faceElements];
-    for (int i = 0; i < obj.faces.length; i++) faces[i * faceElements] = obj.faces[i];
-    // faces #2
-    if (useNormals == 1) for (int i = 0; i < obj.faces.length; i++) faces[i * 3 + 1] = i / 3;
-    if (useNormals == 2) for (int i = 0; i < obj.faces.length; i++) faces[i * 3 + 1] = faces[i * 3];
+    // texture
+    boolean useTexture = obj.texture != null;
+    float[] texCoords = new float[2];
+    if (useTexture) {
+      texCoords = new float[obj.texture.length];
+      for (int i = 0; i < texCoords.length; i += 2) {
+        texCoords[i] = (float) obj.texture[i];
+        texCoords[i + 1] = (float) (1 - obj.texture[i + 1]);
+      }
+    }
+    PhongMaterial material = new PhongMaterial();
+    if (useTexture && obj.texture != null) {
+      ByteArrayOutputStream stream = new ByteArrayOutputStream();
+      try {
+        ImageIO.write(obj.image, "png", stream);
+      } catch (IOException e) {
+        throw new UncheckedIOException(e);
+      }
+      ByteArrayInputStream inputStream = new ByteArrayInputStream(stream.toByteArray());
+      material.setDiffuseMap(new Image(inputStream));
+    } else {
+      material.setDiffuseColor(Color.DARKGRAY);
+    }
+    material.setSpecularColor(Color.WHITE);
 
-    TriangleMesh mesh = new TriangleMesh(useNormals > 0 ? VertexFormat.POINT_NORMAL_TEXCOORD : VertexFormat.POINT_TEXCOORD);
-    mesh.getPoints().addAll(vertices);
-    mesh.getTexCoords().addAll(0, 0);
+    // mesh
+    TriangleMesh mesh = new TriangleMesh(useNormal ? VertexFormat.POINT_NORMAL_TEXCOORD : VertexFormat.POINT_TEXCOORD);
+    mesh.getPoints().addAll(points);
+    mesh.getTexCoords().addAll(texCoords);
     mesh.getFaces().addAll(faces);
-    if (useNormals == 1) {
-      float[] normals = new float[obj.normalsFaces.length];
-      for (int i = 0; i < normals.length; i++) normals[i] = (float) obj.normalsFaces[i];
-      mesh.getNormals().addAll(normals);
-    }
-    if (useNormals == 2) {
-      float[] normals = new float[obj.normalsVertices.length];
-      for (int i = 0; i < normals.length; i++) normals[i] = (float) obj.normalsVertices[i];
-      mesh.getNormals().addAll(normals);
-    }
+    if (useNormal) mesh.getNormals().addAll(normals);
     meshView.setMesh(mesh);
+    meshView.setMaterial(material);
     nameText.setText(obj.id);
   }
 
   public DisplayStand() {
-    System.setProperty("prism.forceGPU", "true");
+    System.setProperty("prism.forceGPU", "true"); // can fail if the PrismSettings static initializer has been invoked
     meshView = new MeshView(); // MeshView constructor triggers static initializers, so don't create it in field level
     nameText = new Text(); // and this too
     rd = new Rotate(0, Rotate.Y_AXIS);
@@ -202,6 +232,7 @@ public class DisplayStand implements AutoCloseable {
   }
 
   public void open() {
+    if (!com.sun.prism.impl.PrismSettings.forceGPU) throw new IllegalStateException("failed to set property");
     JavaFx.launch(getScene());
   }
 
