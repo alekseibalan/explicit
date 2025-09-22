@@ -18,10 +18,9 @@
 package ab.hexp;
 
 import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -70,59 +69,6 @@ public class DisplayGvo {
     obj.vertex = vertex;
     if (normal.length > 0) obj.normal = normal;
     if (texture.length > 0) obj.texture = texture;
-
-    try {
-      obj.image = ImageIO.read(Files.newInputStream(Paths.get("assets/obj/UVGoat.png")));
-      //obj.image = ImageIO.read(Files.newInputStream(Paths.get("assets/obj/cottage_diffuse.png")));
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
-    return obj;
-  }
-
-  public static DisplayStand.Obj loadGvo(byte[] fileBytes) {
-    ByteBuffer buffer = ByteBuffer.wrap(fileBytes).order(ByteOrder.LITTLE_ENDIAN);
-    byte[] signatureByte = new byte[3];
-    buffer.get(signatureByte);
-    String signature = new String(signatureByte);
-    if (!"GVO".equals(signature)) throw new IllegalStateException("GVO wrong signature: " + signature);
-    short format = buffer.getShort();
-    if ((format | 0x1F) != 0x1F || (format & 3) != 3) throw new IllegalStateException("GVO wrong format: " + format);
-    DisplayStand.Obj obj = new DisplayStand.Obj();
-    obj.id = UUID.nameUUIDFromBytes(fileBytes).toString();
-
-    int vs = buffer.getShort() * 3;
-    obj.vertex = new double[vs];
-    for (int i = 0; i < vs; i++) obj.vertex[i] = buffer.getShort();
-
-    int fs = buffer.getShort() * 3;
-    obj.face = new int[fs * 3];
-    for (int i = 0; i < fs; i++) obj.face[i * 3] = buffer.getShort();
-
-    if ((format & 0x04) != 0) {
-      obj.normal = new double[fs];
-      for (int i = 0; i < fs; i++) obj.normal[i] = buffer.getShort();
-      for (int i = 0; i < fs; i++) obj.face[i * 3 + 1] = i / 3;
-    }
-    if ((format & 0x08) != 0) {
-      obj.normal = new double[vs];
-      for (int i = 0; i < vs; i++) obj.normal[i] = buffer.getShort();
-      for (int i = 0; i < fs; i++) obj.face[i * 3 + 1] = obj.face[i * 3];
-    }
-    if ((format & 0x10) != 0) {
-      obj.texture = new double[fs * 2];
-      for (int i = 0; i < fs; i++) {
-        obj.texture[i * 2] = (buffer.get() & 0xFF) / 200.0;
-        obj.texture[i * 2 + 1] = (buffer.get() & 0xFF) / -200.0;
-      }
-      for (int i = 0; i < fs; i++) obj.face[i * 3 + 2] = i;
-    }
-    if (buffer.remaining() != 0) throw new IllegalStateException();
-    try {
-      obj.image = ImageIO.read(Files.newInputStream(Paths.get("assets/CREDITS.GIF")));
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
     return obj;
   }
 
@@ -134,9 +80,10 @@ public class DisplayGvo {
       throw new UncheckedIOException(e);
     }
     DisplayStand.Obj obj;
+    //System.out.println(fileName);
     switch (fileName.substring(fileName.length() - 4)) {
       case ".obj": obj = loadObj(bytes); break;
-      case ".GVO": obj = loadGvo(bytes); break;
+      case ".GVO": obj = Gvo.loadGvo(bytes); break;
       default: throw new IllegalStateException(fileName);
     }
     obj.id = (obj.face == null ? "-" : "f") + (obj.vertex == null ? "-" : "v") +
@@ -144,16 +91,36 @@ public class DisplayGvo {
     return obj;
   }
 
+  public static BufferedImage loadImage(String fileName) {
+    try {
+      Path path = Paths.get(fileName);
+      if (fileName.endsWith(".PCX")) return Pcx.loadPcx(Files.readAllBytes(path));
+      return ImageIO.read(Files.newInputStream(path));
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
   DisplayStand displayStand;
   List<DisplayStand.Obj> objs;
+  List<BufferedImage> images;
   int objCursor;
+  int imageCursor;
 
   private void keyListener(String key) {
+    boolean update = false;
     switch (key) {
       case "1": displayStand.setObj(objs.get(0)); break;
       case "2": displayStand.setObj(objs.get(1)); break;
-      case "Up": objCursor = Math.max(0, objCursor - 1); displayStand.setObj(objs.get(objCursor)); break;
-      case "Down": objCursor = Math.min(objCursor + 1, objs.size() - 1); displayStand.setObj(objs.get(objCursor)); break;
+      case "Up": objCursor = Math.max(0, objCursor - 1); update = true; break;
+      case "Down": objCursor = Math.min(objCursor + 1, objs.size() - 1); update = true; break;
+      case "Left": imageCursor = Math.max(0, imageCursor - 1); update = true; break;
+      case "Right": imageCursor = Math.min(imageCursor + 1, images.size()); update = true; break;
+    }
+    if (update) {
+      DisplayStand.Obj obj = objs.get(objCursor);
+      obj.image = imageCursor > 0 ? images.get(imageCursor - 1) : null;
+      displayStand.setObj(obj);
     }
   }
 
@@ -172,19 +139,29 @@ public class DisplayGvo {
   public static void main(String[] args) {
     DisplayGvo displayGvo = new DisplayGvo();
     ArrayList<DisplayStand.Obj> objs = new ArrayList<>();
+    DisplayStand.Obj maptest = loadObj("src/test/resources/maptest.obj");
     DisplayStand.Obj teapot = loadObj("assets/obj/teapot.obj");
     DisplayStand.Obj goat = loadObj("assets/obj/Goat-bl.obj");
     //DisplayStand.Obj cottage = loadObj("assets/obj/cottage_obj.obj");
     DisplayStand.Obj shed = loadObj("assets/obj/Building_dnt_V02.obj");
-    objs.addAll(List.of(DisplayStand.Obj.TETRAHEDRON, teapot, goat, shed));
+    objs.addAll(List.of(DisplayStand.Obj.TETRAHEDRON, maptest, teapot, goat, shed));
     findFiles("assets/*.GVO").stream().filter(s -> !s.contains("PHISH") || s.contains("PHISH0"))
         .sorted().forEach(s -> objs.add(loadObj(s)));
 
+    ArrayList<BufferedImage> images = new ArrayList<>();
+    BufferedImage maptestPng = loadImage("src/test/resources/maptest.png");
+    BufferedImage copprenv = loadImage("assets/obj/COPPRENV.PCX");
+    BufferedImage credits = loadImage("assets/CREDITS.GIF");
+    BufferedImage goatPng = loadImage("assets/obj/UVGoat.png");
+    //BufferedImage cottagePng = loadImage("assets/obj/cottage_diffuse.png");
+    images.addAll(List.of(maptestPng, copprenv, credits, goatPng));
+    findFiles("assets/*.PCX").stream().sorted().forEach(s -> images.add(loadImage(s)));
+
     displayGvo.objs = objs;
+    displayGvo.images = images;
     try (DisplayStand displayStand = new DisplayStand()) {
       displayGvo.displayStand = displayStand;
       displayStand.setKeyListener(displayGvo::keyListener);
-      displayStand.setObj(loadObj("assets/CUBE.GVO"));
       displayStand.open();
     }
     System.out.println("exit to dos");

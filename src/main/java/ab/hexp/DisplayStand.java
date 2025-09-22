@@ -30,6 +30,7 @@ import javafx.scene.SceneAntialiasing;
 import javafx.scene.SubScene;
 import javafx.scene.image.Image;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.PhongMaterial;
@@ -51,9 +52,20 @@ import java.io.UncheckedIOException;
 import java.time.Instant;
 import java.util.function.Consumer;
 
+/**
+ * A virtual rotating display stand for showcasing 3D objects.
+ * Provides continuous automatic rotation for clear viewing from all angles.
+ */
 public class DisplayStand implements AutoCloseable {
 
   public static class Obj {
+    public int[] face; // vertex, normal, texture
+    public double[] vertex;
+    public double[] normal;
+    public double[] texture; // 0 <= (x, y) <= 1, Y-up, as in .obj
+    public BufferedImage image;
+    public String id;
+
     public static final Obj TETRAHEDRON = createTetrahedron();
     private static Obj createTetrahedron() {
       Obj obj = new Obj();
@@ -64,32 +76,30 @@ public class DisplayStand implements AutoCloseable {
       for (int i = 0; i < face.length; i++) obj.face[i * 3] = face[i];
       return obj;
     }
-    public int[] face; // vertex, normal, texture
-    public double[] vertex;
-    public double[] normal;
-    public double[] texture; // Y-up, as in .obj
-    public BufferedImage image;
-    public String id;
   }
 
   private final Rotate rd;
   private final Rotate ry;
+  private final Rotate rx;
+  private final Rotate rz;
   private final MeshView meshView;
   private final Text nameText;
   private Consumer<String> keyListener;
+  private long mouseTime;
 
   public Scene getScene() {
+    // TODO: improve this method when necessary
     PhongMaterial material = new PhongMaterial();
     material.setDiffuseColor(Color.DARKGRAY);
     material.setSpecularColor(Color.WHITE);
     meshView.setMaterial(material);
-    meshView.getTransforms().addAll(ry, new Rotate(23.44, Rotate.Z_AXIS), rd);
+    meshView.getTransforms().addAll(rx, ry, rz, rd);
 
     Group root = new Group(meshView);
 
     PerspectiveCamera camera = new PerspectiveCamera(true);
     camera.getTransforms().addAll(
-        new Rotate(180, Rotate.X_AXIS), // one line that fixes everything
+        new Rotate(180, Rotate.X_AXIS), // flip Y
         new Translate(0, 0, -4));
 
     PointLight light = new PointLight(Color.WHITE);
@@ -101,7 +111,10 @@ public class DisplayStand implements AutoCloseable {
     AnimationTimer timer = new AnimationTimer() {
       @Override
       public void handle(long now) {
+        if (System.nanoTime() < mouseTime + 2_000_000_000) return;
         long epochMilli = Instant.now().toEpochMilli();
+        rx.setAngle(0);
+        rz.setAngle(23.44);
         rd.setAngle(epochMilli / 6_000.0 * 360);
         ry.setAngle(epochMilli / 60_000.0 * 360);
       }
@@ -120,20 +133,37 @@ public class DisplayStand implements AutoCloseable {
     nameText.setFont(Font.font("monospace", 20));
     nameText.setFill(Color.WHITE);
 
-    // Layout container for HUD
     StackPane overlay = new StackPane();
     overlay.setPadding(new Insets(10));
-    overlay.setMouseTransparent(true); // clicks pass through
     overlay.getChildren().addAll(timeText, nameText);
     StackPane.setAlignment(timeText, Pos.BOTTOM_LEFT);
     StackPane.setAlignment(nameText, Pos.BOTTOM_LEFT);
-    timeText.setTranslateY(-25); // push angle below time
+    timeText.setTranslateY(-25);
     Scene scene = new Scene(new StackPane(subScene, overlay));
     scene.setOnKeyPressed(this::onKeyEvent);
+    scene.setOnMousePressed(this::onMouseEvent);
+    scene.setOnMouseDragged(this::onMouseEvent);
     return scene;
   }
 
+  private double onMouseEventX;
+  private double onMouseEventY;
+  public void onMouseEvent(MouseEvent mouseEvent) {
+    this.mouseTime = System.nanoTime();
+    double x = mouseEvent.getSceneX();
+    double y = mouseEvent.getSceneY();
+    if (mouseEvent.getEventType().equals(MouseEvent.MOUSE_DRAGGED)) {
+      rd.setAngle(0);
+      rz.setAngle(0);
+      ry.setAngle(ry.getAngle() + (x - onMouseEventX) / 2);
+      rx.setAngle(rx.getAngle() + (y - onMouseEventY) / 2);
+    }
+    onMouseEventX = x;
+    onMouseEventY = y;
+  }
+
   public void onKeyEvent(KeyEvent keyEvent) {
+    // TODO: improve this method when necessary
     String s = keyEvent.getCode().getName();
     switch (keyEvent.getCode()) {
       case ESCAPE: s = "Esc"; break;
@@ -193,11 +223,11 @@ public class DisplayStand implements AutoCloseable {
       texCoords = new float[obj.texture.length];
       for (int i = 0; i < texCoords.length; i += 2) {
         texCoords[i] = (float) obj.texture[i];
-        texCoords[i + 1] = (float) (1 - obj.texture[i + 1]);
+        texCoords[i + 1] = (float) (1 - obj.texture[i + 1]); // flip Y
       }
     }
     PhongMaterial material = new PhongMaterial();
-    if (useTexture && obj.texture != null) {
+    if (useTexture && obj.image != null) {
       ByteArrayOutputStream stream = new ByteArrayOutputStream();
       try {
         ImageIO.write(obj.image, "png", stream);
@@ -228,6 +258,8 @@ public class DisplayStand implements AutoCloseable {
     nameText = new Text(); // and this too
     rd = new Rotate(0, Rotate.Y_AXIS);
     ry = new Rotate(0, Rotate.Y_AXIS);
+    rx = new Rotate(0, Rotate.X_AXIS);
+    rz = new Rotate(0, Rotate.Z_AXIS);
     setObj(Obj.TETRAHEDRON);
   }
 
