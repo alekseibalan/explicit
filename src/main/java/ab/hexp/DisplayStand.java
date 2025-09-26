@@ -58,30 +58,9 @@ import java.util.function.Consumer;
  */
 public class DisplayStand implements AutoCloseable {
 
-  public static class Obj {
-    public int[] face; // vertex, normal, texture
-    public double[] vertex;
-    public double[] normal;
-    public double[] texture; // 0 <= (x, y) <= 1, Y-up, as in .obj
-    public BufferedImage image;
-    public String id;
-
-    public static final Obj TETRAHEDRON = createTetrahedron();
-    private static Obj createTetrahedron() {
-      Obj obj = new Obj();
-      obj.id = "tetrahedron";
-      obj.vertex = new double[]{1, 1, 1, -1, -1, 1, -1, 1, -1, 1, -1, -1};
-      int[] face = new int[]{0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3};
-      obj.face = new int[face.length * 3];
-      for (int i = 0; i < face.length; i++) obj.face[i * 3] = face[i];
-      return obj;
-    }
-  }
-
-  private final Rotate rd;
-  private final Rotate ry;
   private final Rotate rx;
-  private final Rotate rz;
+  private final Rotate ry;
+  private final Rotate ry2;
   private final MeshView meshView;
   private final Text nameText;
   private Consumer<String> keyListener;
@@ -93,7 +72,7 @@ public class DisplayStand implements AutoCloseable {
     material.setDiffuseColor(Color.DARKGRAY);
     material.setSpecularColor(Color.WHITE);
     meshView.setMaterial(material);
-    meshView.getTransforms().addAll(rx, ry, rz, rd);
+    meshView.getTransforms().addAll(ry2, rx, ry);
 
     Group root = new Group(meshView);
 
@@ -113,10 +92,9 @@ public class DisplayStand implements AutoCloseable {
       public void handle(long now) {
         if (System.nanoTime() < mouseTime + 2_000_000_000) return;
         long epochMilli = Instant.now().toEpochMilli();
-        rx.setAngle(0);
-        rz.setAngle(23.44);
-        rd.setAngle(epochMilli / 6_000.0 * 360);
-        ry.setAngle(epochMilli / 60_000.0 * 360);
+        ry.setAngle(epochMilli / 60_000.0 * 9 * 360);
+        rx.setAngle(-23.44);
+        ry2.setAngle(epochMilli / 60_000.0 * 360);
       }
     };
     timer.start();
@@ -153,10 +131,9 @@ public class DisplayStand implements AutoCloseable {
     double x = mouseEvent.getSceneX();
     double y = mouseEvent.getSceneY();
     if (mouseEvent.getEventType().equals(MouseEvent.MOUSE_DRAGGED)) {
-      rd.setAngle(0);
-      rz.setAngle(0);
-      ry.setAngle(ry.getAngle() + (x - onMouseEventX) / 2);
       rx.setAngle(rx.getAngle() + (y - onMouseEventY) / 2);
+      ry.setAngle(ry.getAngle() + (x - onMouseEventX) / 2);
+      ry2.setAngle(0);
     }
     onMouseEventX = x;
     onMouseEventY = y;
@@ -256,10 +233,9 @@ public class DisplayStand implements AutoCloseable {
     System.setProperty("prism.forceGPU", "true"); // can fail if the PrismSettings static initializer has been invoked
     meshView = new MeshView(); // MeshView constructor triggers static initializers, so don't create it in field level
     nameText = new Text(); // and this too
-    rd = new Rotate(0, Rotate.Y_AXIS);
-    ry = new Rotate(0, Rotate.Y_AXIS);
     rx = new Rotate(0, Rotate.X_AXIS);
-    rz = new Rotate(0, Rotate.Z_AXIS);
+    ry = new Rotate(0, Rotate.Y_AXIS);
+    ry2 = new Rotate(0, Rotate.Y_AXIS);
     setObj(Obj.TETRAHEDRON);
   }
 

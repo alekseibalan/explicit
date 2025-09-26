@@ -24,7 +24,7 @@ import java.util.UUID;
 
 public class Gvo {
 
-  public static DisplayStand.Obj loadGvo(byte[] fileBytes) {
+  public static Obj loadGvo(byte[] fileBytes) {
     ByteBuffer buffer = ByteBuffer.wrap(fileBytes).order(ByteOrder.LITTLE_ENDIAN);
     byte[] signatureByte = new byte[3];
     buffer.get(signatureByte);
@@ -32,7 +32,7 @@ public class Gvo {
     if (!"GVO".equals(signature)) throw new IllegalStateException("GVO wrong signature: " + signature);
     int format = buffer.getShort();
     if ((format | 0x1F) != 0x1F || (format & 3) != 3) throw new IllegalStateException("GVO wrong format: " + format);
-    DisplayStand.Obj obj = new DisplayStand.Obj();
+    Obj obj = new Obj();
     obj.id = UUID.nameUUIDFromBytes(fileBytes).toString();
 
     int vs = buffer.getShort() * 3;
@@ -76,7 +76,7 @@ public class Gvo {
     return obj;
   }
 
-  public static byte[] saveGvo(DisplayStand.Obj obj) {
+  public static byte[] saveGvo(Obj obj) {
     int format = 3;
     if (obj.normal != null) format |= 0x0C;
     if (obj.texture != null) format |= 0x10;
