@@ -39,7 +39,7 @@ public class JavaFxTestConsole {
 
   public static class JavaFx extends Application {
     @Override
-    public void start(Stage stage) {
+    public void start(Stage primaryStage) {
       int w = 300;
       int h = 200;
       Sphere sphere = new Sphere();
@@ -57,10 +57,9 @@ public class JavaFxTestConsole {
       camera.getTransforms().addAll(new Rotate(180, Rotate.X_AXIS), new Translate(0, 0, -5));
       scene.setCamera(camera);
 
-      stage.setScene(scene);
+      //stage.setScene(scene);
       //stage.show(); // do not open a window
-      WritableImage image = new WritableImage(w, h);
-      scene.snapshot(image);
+      WritableImage image = scene.snapshot(null);
       StringBuilder s = new StringBuilder();
       for (int y = 0; y < h; y += 10) {
         s.setLength(0);
