@@ -38,6 +38,11 @@
 
   <dependencies>
     <dependency>
+      <groupId>ab.tns</groupId>
+      <artifactId>dsfont</artifactId>
+      <version>1.0</version>
+    </dependency>
+    <dependency>
       <groupId>org.openjfx</groupId>
       <artifactId>javafx-graphics</artifactId>
       <version>11</version>

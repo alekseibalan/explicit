@@ -23,14 +23,15 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class S3mContainer {
 
   byte[] header;
-  byte[] orders;
+  public byte[] orders;
   byte[] pan;
-  List<S3mInstrument> instruments = new ArrayList<>();
-  List<S3mPattern> patterns = new ArrayList<>();
+  public List<S3mInstrument> instruments = new ArrayList<>();
+  public List<S3mPattern> patterns = new ArrayList<>();
 
   static byte[] getBytes(ByteBuffer buffer, int size) {
     byte[] bytes = new byte[size];
@@ -38,15 +39,23 @@ public class S3mContainer {
     return bytes;
   }
 
-  static String asciiz(ByteBuffer buffer, int size) {
-    byte[] bytes = getBytes(buffer, size);
+  public String name() {
+    int size = 28;
     for (int i = 0; i < size; i++) {
-      if (bytes[i] == 0) {
+      if (header[i] == 0) {
         size = i;
         break;
       }
     }
-    return new String(Arrays.copyOf(bytes, size), StandardCharsets.UTF_8);
+    return new String(Arrays.copyOf(header, size), StandardCharsets.UTF_8);
+  }
+
+  public int speed() {
+    return header[0x31] & 0xFF;
+  }
+
+  public int tempo() {
+    return header[0x32] & 0xFF;
   }
 
   public static S3mContainer fromBytes(byte[] bytes) {
@@ -54,7 +63,7 @@ public class S3mContainer {
     container.header = Arrays.copyOf(bytes, 0x60);
     Arrays.fill(container.header, 0x20, 0x26, (byte) 0);
     ByteBuffer buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
-    String songName = asciiz(buffer, 28);
+    buffer.position(28);
     int type = buffer.getInt();
     short ordNum = buffer.getShort();
     short insNum = buffer.getShort();
@@ -62,8 +71,8 @@ public class S3mContainer {
     short flags = buffer.getShort();
     short version = buffer.getShort();
     short ffi = buffer.getShort();
-    String signature = asciiz(buffer, 4);
-    if (!signature.equals("SCRM")) throw new IllegalStateException("signature");
+    int signature = buffer.getInt(); // SCRM
+    if (signature != 0x4D524353) throw new IllegalStateException("signature");
     if (type != 0x101A) throw new IllegalStateException("type");
     if (ordNum <= 0 || ordNum % 2 > 0) throw new IllegalStateException("ordNum");
     if (insNum <= 0) throw new IllegalStateException("insNum");
@@ -86,7 +95,10 @@ public class S3mContainer {
 
     for (int i = 0; i < patNum; i++) {
       buffer.position(pointers.getShort() << 4 & 0xFFFF0);
-      container.patterns.add(S3mPattern.fromBytes(buffer));
+      int size = buffer.getShort() & 0xFFFF;
+      byte[] packed = new byte[size - 2];
+      buffer.get(packed);
+      container.patterns.add(S3mPattern.fromBytes(packed));
     }
 
     return container;
@@ -104,9 +116,8 @@ public class S3mContainer {
 
   public byte[] toBytes() {
     int bufferSize = header.length + orders.length + patterns.size() * 2 + instruments.size() * 0x52 + pan.length;
-    for (S3mPattern pattern : patterns) {
-      bufferSize += padding(bufferSize) + pattern.packed.length + 2;
-    }
+    List<byte[]> patterns = this.patterns.stream().map(S3mPattern::toBytes).collect(Collectors.toList());
+    for (byte[] pattern : patterns) bufferSize += padding(bufferSize) + pattern.length + 2;
     for (S3mInstrument instrument : instruments) {
       if (instrument.sample == null) continue;
       bufferSize += padding(bufferSize) + instrument.sample.length;
@@ -125,10 +136,11 @@ public class S3mContainer {
     int instruments2 = buffer2.position();
     buffer2.position(instruments2 + instruments.size() * 0x50);
     // save the patterns
-    for (S3mPattern pattern : patterns) {
+    for (byte[] pattern : patterns) {
       pad80(buffer2);
       buffer1.putShort((short) (buffer2.position() >> 4));
-      pattern.toBytes(buffer2);
+      buffer2.putShort((short) (pattern.length + 2));
+      buffer2.put(pattern);
     }
     // saved patterns give samples start address
     for (S3mInstrument instrument : instruments) {

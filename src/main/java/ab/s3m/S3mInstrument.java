@@ -19,15 +19,49 @@ package ab.s3m;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 public class S3mInstrument {
 
   byte[] header = new byte[0x50];
-  byte[] sample;
+  public byte[] sample;
+
+  public S3mInstrument() {}
+
+  public S3mInstrument(S3mInstrument instrument) {
+    this.header = Arrays.copyOf(instrument.header, instrument.header.length);
+    this.sample = Arrays.copyOf(instrument.sample, instrument.sample.length);
+  }
 
   public int length() {
     return ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN).position(0x10).getInt();
+  }
+
+  public int loopBeg() {
+    return ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN).position(0x14).getInt();
+  }
+
+  public int loopSize() {
+    return ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN).position(0x18).getInt() - loopBeg();
+  }
+
+  public boolean isLoop() {
+    return !(loopBeg() == 0 && loopSize() == 0);
+  }
+
+  public String name() {
+    int size = 0x4C;
+    for (int i = 0x30; i < size; i++) if (header[i] == 0) { size = i; break; }
+    return new String(Arrays.copyOfRange(header, 0x30, size), StandardCharsets.UTF_8);
+  }
+
+  public int c4spd() {
+    return ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN).position(0x20).getInt();
+  }
+
+  public byte volume() {
+    return header[0x1C];
   }
 
   public static S3mInstrument fromBytes(ByteBuffer buffer) {
