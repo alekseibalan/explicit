@@ -22,7 +22,6 @@ import java.io.ByteArrayOutputStream;
 public class S3mPattern {
 
   public static final byte[] EMPTY = {-1, 0, -1, -1, 0};
-  // note 68 E5 m76 84 E6 m88
   public byte[] bytes;
 
   public static byte midiNote(int s3mNote) {

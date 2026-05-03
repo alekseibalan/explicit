@@ -47,7 +47,7 @@ public class S3mInstrument {
   }
 
   public boolean isLoop() {
-    return !(loopBeg() == 0 && loopSize() == 0);
+    return (header[0x1F] & 1) > 0;
   }
 
   public String name() {
