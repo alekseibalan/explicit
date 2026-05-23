@@ -37,8 +37,6 @@ import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.LockSupport;
-import java.util.function.Consumer;
 
 public class Squeaker3m implements Runnable, AutoCloseable {
 
@@ -63,7 +61,7 @@ public class Squeaker3m implements Runnable, AutoCloseable {
   public static final int FX_SLIDE_NOTE = 7; // G Tone portamento, speed xx
   public static final int FX_VIBRATO = 8; // H
   public static final int FX_SAMPLE_OFFSET = 0x0F; // O
-  public static final int FX_PAN_ETC = 0x13; // S8 - pan
+  public static final int FX_PAN_ETC = 0x13; // S8 - pan, SD - note delay
   public static final int FX_UNUSED = 0x18; // X unused amiga command 8xx
   public static final int VOL_DROP = 90; // 64-127
   S3mContainer mod;
@@ -182,7 +180,9 @@ public class Squeaker3m implements Runnable, AutoCloseable {
       // TODO: 2026-04-24 justify the order of note off, volume, note on
       volume256[c] = v * 4;
       if (pitch[c] != 0) { pitch[c] = 0; receiver.send(newShortMessage(ShortMessage.PITCH_BEND, c, 0, 64), -1); }
-      receiver.send(newShortMessage(ShortMessage.CONTROL_CHANGE, c, CC_VOLUME, 127 - (64 - v) * VOL_DROP / 64), -1);
+      int midiVolume = 127 - (64 - v) * VOL_DROP / 64;
+      if (v < 2) midiVolume = 0;
+      receiver.send(newShortMessage(ShortMessage.CONTROL_CHANGE, c, CC_VOLUME, midiVolume), -1);
     }
     if (fx == FX_PAN_ETC && fv >> 4 == 8) { // coarse pan
       receiver.send(newShortMessage(ShortMessage.CONTROL_CHANGE, c, CC_PAN, (fv & 15) * 127 / 15), -1);
@@ -190,7 +190,7 @@ public class Squeaker3m implements Runnable, AutoCloseable {
     }
     if (fx == FX_SLIDE_NOTE && fv == 0) fx = FX_NULL;
     if (fx == FX_BREAK) { row = (row | 0x3F) + fv; fx = FX_NULL; }
-    if (fx == FX_PAN_ETC && fv == 0xD1) fx = FX_NULL; // note delay not implemented
+    if (fx == FX_PAN_ETC && fv >> 4 == 0x0D) fx = FX_NULL; // note delay
     if (fx != FX_VIBRATO && vibrato[c] > 0) {
       receiver.send(newShortMessage(ShortMessage.CONTROL_CHANGE, c, CC_VIBRATO_DEPTH, 64), -1);
       vibrato[c] = 0;
@@ -208,14 +208,15 @@ public class Squeaker3m implements Runnable, AutoCloseable {
       case FX_PITCH_DOWN: break;
       case FX_PITCH_UP: break;
       case FX_UNUSED: break;
-      case FX_SLIDE_NOTE: break; // FIXME: 2026-05-04
-      default: log(String.format("fx %02X %02X %d.%d.%d", fx & 0xFF, fv, row >> 6, row & 0x3F, bytes[5]));
+      //default: log(String.format("fx %02X %02X %d.%d.%d", fx & 0xFF, fv, row >> 6, row & 0x3F, bytes[5]));
     }
   }
 
   void tick(byte[] bytes) {
     int fx = bytes[3];
     int fv = bytes[4] & 0xFF;
+    int noteDelay = fx == FX_PAN_ETC && (fv & 0xF0) == 0xD0 ? fv & 0x0F : 0;
+    if (tick == noteDelay) on(bytes);
     int c = MCH[bytes[5]];
     if (fx != S3mPattern.EMPTY[3]) { if (fv == 0) fv = fxLast[fx][c]; else fxLast[fx][c] = fv; }
     if (fx == FX_VOLUME_SLIDE) {
@@ -233,28 +234,22 @@ public class Squeaker3m implements Runnable, AutoCloseable {
     }
   }
 
-  void trigger(Consumer<byte[]> consumer) {
-    int o = mod.orders[row >> 6];
-    S3mPattern p = mod.patterns.get(o);
-    int ip = (row & 0x3F) * 32 * 5;
-    byte[] b = new byte[6];
-    for (byte i = 0; i < 32; i++) {
-      System.arraycopy(p.bytes, ip + i * 5, b, 0, 5);
-      boolean off = true;
-      for (int j = 0; j < 5; j++) if (S3mPattern.EMPTY[j] != b[j]) off = false;
-      if (off) continue;
-      b[5] = i;
-      consumer.accept(b);
-    }
-
-  }
-
   @Override
   public void run() {
     try {
-      if (mod.orders[row >> 6] < 0) return;
-      if (tick == 0) trigger(this::on);
-      trigger(this::tick);
+      byte o = mod.orders[row >> 6];
+      if (o < 0) return; // end of order list
+      S3mPattern p = mod.patterns.get(o);
+      int ip = (row & 0x3F) * 32 * 5;
+      byte[] b = new byte[6];
+      for (byte i = 0; i < 32; i++) {
+        System.arraycopy(p.bytes, ip + i * 5, b, 0, 5);
+        boolean off = true;
+        for (int j = 0; j < 5; j++) if (S3mPattern.EMPTY[j] != b[j]) off = false;
+        if (off) continue; // no note or effect
+        b[5] = i;
+        tick(b);
+      }
       tick = (tick + 1) % mod.speed();
       if (tick == 0) row++;
     } catch (Exception e) {
