@@ -74,7 +74,7 @@ public class Squeaker3m implements Runnable, AutoCloseable {
   int[] volume256 = new int[16];
   int[] pitch = new int[16];
   int[][] fxLast = new int[25][16];
-  int row = 78 * 64;
+  int row = -64 / 8; //78 * 64;
   int tick;
 
   public Squeaker3m(S3mContainer mod) {
@@ -237,18 +237,20 @@ public class Squeaker3m implements Runnable, AutoCloseable {
   @Override
   public void run() {
     try {
-      byte o = mod.orders[row >> 6];
-      if (o < 0) return; // end of order list
-      S3mPattern p = mod.patterns.get(o);
-      int ip = (row & 0x3F) * 32 * 5;
-      byte[] b = new byte[6];
-      for (byte i = 0; i < 32; i++) {
-        System.arraycopy(p.bytes, ip + i * 5, b, 0, 5);
-        boolean off = true;
-        for (int j = 0; j < 5; j++) if (S3mPattern.EMPTY[j] != b[j]) off = false;
-        if (off) continue; // no note or effect
-        b[5] = i;
-        tick(b);
+      int o = row < 0 ? mod.orders.length : row >> 6;
+      o = o < mod.orders.length ? mod.orders[o] : -1; // -1 end of order list
+      if (o >= 0) {
+        S3mPattern p = mod.patterns.get(o);
+        int ip = (row & 0x3F) * 32 * 5;
+        byte[] b = new byte[6];
+        for (byte i = 0; i < 32; i++) {
+          System.arraycopy(p.bytes, ip + i * 5, b, 0, 5);
+          boolean off = true;
+          for (int j = 0; j < 5; j++) if (S3mPattern.EMPTY[j] != b[j]) off = false;
+          if (off) continue; // no note or effect
+          b[5] = i;
+          tick(b);
+        }
       }
       tick = (tick + 1) % mod.speed();
       if (tick == 0) row++;
