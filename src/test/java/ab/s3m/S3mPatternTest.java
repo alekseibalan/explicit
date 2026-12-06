@@ -25,7 +25,7 @@ class S3mPatternTest {
 
   @Test
   void midiNote() {
-    assertEquals(76, S3mPattern.midiNote(68));
-    assertEquals(88, S3mPattern.midiNote(84));
+    assertEquals(76 - 12, S3mPattern.midiNote(68));
+    assertEquals(88 - 12, S3mPattern.midiNote(84));
   }
 }

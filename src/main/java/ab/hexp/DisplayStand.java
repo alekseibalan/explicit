@@ -17,6 +17,7 @@
 
 package ab.hexp;
 
+import ab.nbsnk.Obj;
 import javafx.animation.AnimationTimer;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -161,7 +162,7 @@ public class DisplayStand implements AutoCloseable {
     this.keyListener = keyListener;
   }
 
-  public void setObj(Obj obj) {
+  public void setObj(Obj obj, BufferedImage image) {
     // normal
     boolean useNormal = obj.normal != null;
     float[] normals = null;
@@ -204,10 +205,10 @@ public class DisplayStand implements AutoCloseable {
       }
     }
     PhongMaterial material = new PhongMaterial();
-    if (useTexture && obj.image != null) {
+    if (useTexture && image != null) {
       ByteArrayOutputStream stream = new ByteArrayOutputStream();
       try {
-        ImageIO.write(obj.image, "png", stream);
+        ImageIO.write(image, "png", stream);
       } catch (IOException e) {
         throw new UncheckedIOException(e);
       }
@@ -226,7 +227,17 @@ public class DisplayStand implements AutoCloseable {
     if (useNormal) mesh.getNormals().addAll(normals);
     meshView.setMesh(mesh);
     meshView.setMaterial(material);
-    nameText.setText(obj.id);
+    //nameText.setText(obj.id);
+  }
+
+  public static class Tetrahedron extends Obj {
+    public Tetrahedron() {
+      this.face = new int[]{0, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 3, 0, 0,
+          0, 0, 0, 3, 0, 0, 2, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 0,};
+      this.vertex = new double[]{1, 1, 1, -1, -1, 1, -1, 1, -1, 1, -1, -1,};
+      this.texture = new double[]{0, 0,};
+      flatNormal();
+    }
   }
 
   public DisplayStand() {
@@ -236,7 +247,7 @@ public class DisplayStand implements AutoCloseable {
     rx = new Rotate(0, Rotate.X_AXIS);
     ry = new Rotate(0, Rotate.Y_AXIS);
     ry2 = new Rotate(0, Rotate.Y_AXIS);
-    setObj(Obj.TETRAHEDRON);
+    setObj(new Tetrahedron(), null);
   }
 
   public void open() {

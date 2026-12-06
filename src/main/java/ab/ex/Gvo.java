@@ -15,12 +15,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package ab.hexp;
+package ab.ex;
+
+import ab.nbsnk.Obj;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
-import java.util.UUID;
 
 public class Gvo {
 
@@ -33,7 +34,6 @@ public class Gvo {
     int format = buffer.getShort();
     if ((format | 0x1F) != 0x1F || (format & 3) != 3) throw new IllegalStateException("GVO wrong format: " + format);
     Obj obj = new Obj();
-    obj.id = UUID.nameUUIDFromBytes(fileBytes).toString();
 
     int vs = buffer.getShort() * 3;
     obj.vertex = new double[vs];

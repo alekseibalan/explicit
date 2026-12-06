@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package ab.hexp;
+package ab.ex;
 
 import org.junit.jupiter.api.Test;
 

@@ -17,6 +17,10 @@
 
 package ab.hexp;
 
+import ab.ex.Gvo;
+import ab.ex.Pcx;
+import ab.nbsnk.Obj;
+
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -44,8 +48,8 @@ public class DisplayGvo {
       case ".GVO": obj = Gvo.loadGvo(bytes); break;
       default: throw new IllegalStateException(fileName);
     }
-    obj.id = (obj.face == null ? "-" : "f") + (obj.vertex == null ? "-" : "v") +
-        (obj.normal == null ? "-" : "n") + (obj.texture == null ? "-" : "t") + " " + fileName;
+    //obj.id = (obj.face == null ? "-" : "f") + (obj.vertex == null ? "-" : "v") +
+    //    (obj.normal == null ? "-" : "n") + (obj.texture == null ? "-" : "t") + " " + fileName;
     return obj;
   }
 
@@ -68,18 +72,14 @@ public class DisplayGvo {
   private void keyListener(String key) {
     boolean update = false;
     switch (key) {
-      case "1": displayStand.setObj(objs.get(0)); break;
-      case "2": displayStand.setObj(objs.get(1)); break;
+      case "1": displayStand.setObj(objs.get(0), null); break;
+      case "2": displayStand.setObj(objs.get(1), null); break;
       case "Up": objCursor = Math.max(0, objCursor - 1); update = true; break;
       case "Down": objCursor = Math.min(objCursor + 1, objs.size() - 1); update = true; break;
       case "Left": imageCursor = Math.max(0, imageCursor - 1); update = true; break;
       case "Right": imageCursor = Math.min(imageCursor + 1, images.size()); update = true; break;
     }
-    if (update) {
-      Obj obj = objs.get(objCursor);
-      obj.image = imageCursor > 0 ? images.get(imageCursor - 1) : null;
-      displayStand.setObj(obj);
-    }
+    if (update) displayStand.setObj(objs.get(objCursor), imageCursor > 0 ? images.get(imageCursor - 1) : null);
   }
 
   public static List<String> findFiles(String mask) {
@@ -119,15 +119,15 @@ public class DisplayGvo {
     //Obj cottage = loadObj("assets/obj/cottage_obj.obj");
     Obj shed = loadObj("assets/obj/Building_dnt_V02.obj");
     //changeOrder(teapot);
-    objs.addAll(List.of(Obj.TETRAHEDRON, spot1, maptest, teapot, goat, shed));
-    findFiles("assets/*.GVO").stream().filter(s -> !s.contains("PHISH") || s.contains("PHISH0"))
+    objs.addAll(List.of(new DisplayStand.Tetrahedron(), spot1, maptest, teapot, goat, shed));
+    findFiles("assets/explicit/*.GVO").stream().filter(s -> !s.contains("PHISH") || s.contains("PHISH0"))
         .sorted().forEach(s -> objs.add(loadObj(s)));
 
     ArrayList<BufferedImage> images = new ArrayList<>();
     BufferedImage spot2 = loadImage("assets/obj/spot_texture.png");
     BufferedImage maptestPng = loadImage("src/test/resources/maptest.png");
     BufferedImage copprenv = loadImage("assets/obj/COPPRENV.PCX");
-    BufferedImage credits = loadImage("assets/CREDITS.GIF");
+    BufferedImage credits = loadImage("assets/explicit/CREDITS.GIF");
     BufferedImage goatPng = loadImage("assets/obj/UVGoat.png");
     //BufferedImage cottagePng = loadImage("assets/obj/cottage_diffuse.png");
     images.addAll(List.of(spot2, maptestPng, copprenv, credits, goatPng));
