@@ -25,7 +25,7 @@ import java.util.Arrays;
 
 public class Gvo {
 
-  public static Obj loadGvo(byte[] fileBytes) {
+  public static Obj loadGvo(byte[] fileBytes, boolean flatNormal) {
     ByteBuffer buffer = ByteBuffer.wrap(fileBytes).order(ByteOrder.LITTLE_ENDIAN);
     byte[] signatureByte = new byte[3];
     buffer.get(signatureByte);
@@ -49,39 +49,41 @@ public class Gvo {
       for (int i = 0; i < fs; i++) obj.face[i * 3 + 1] = i / 3;
     }
     if ((format & 0x08) != 0) {
-      obj.normal = new double[vs];
-      for (int i = 0; i < vs; i++) obj.normal[i] = buffer.getShort();
-      for (int i = 0; i < fs; i++) obj.face[i * 3 + 1] = obj.face[i * 3];
+      if (obj.normal != null && flatNormal) buffer.position(buffer.position() + vs * 2); else {
+        obj.normal = new double[vs];
+        for (int i = 0; i < vs; i++) obj.normal[i] = buffer.getShort();
+        for (int i = 0; i < fs; i++) obj.face[i * 3 + 1] = obj.face[i * 3];
+      }
     }
     if ((format & 0x10) != 0) {
-      int minx = Integer.MAX_VALUE;
-      int maxx = Integer.MIN_VALUE;
-      int miny = Integer.MAX_VALUE;
-      int maxy = Integer.MIN_VALUE;
       obj.texture = new double[fs * 2];
       for (int i = 0; i < fs; i++) {
         int x = buffer.get() & 0xFF;
         int y = buffer.get() & 0xFF;
-        if (minx > x) minx = x;
-        if (maxx < x) maxx = x;
-        if (miny > y) miny = y;
-        if (maxy < y) maxy = y;
         obj.texture[i * 2] = x / 255.0;
         obj.texture[i * 2 + 1] = (255 - y) / 255.0; // FIXME: verify the texture position
       }
       for (int i = 0; i < fs; i++) obj.face[i * 3 + 2] = i;
-      //System.out.println(String.format("%d - %d, %d - %d", minx, maxx, miny, maxy));
     }
     if (buffer.hasRemaining()) throw new IllegalStateException();
+    // do not normalize, let the user decide
     return obj;
+  }
+  public static Obj loadGvo(byte[] fileBytes) {
+    return loadGvo(fileBytes, false);
   }
 
   public static byte[] saveGvo(Obj obj) {
-    int format = 3;
-    if (obj.normal != null) format |= 0x0C;
-    if (obj.texture != null) format |= 0x10;
     int vs = obj.vertex.length;
     int fs = obj.face.length / 3;
+    int format = 3;
+    if (obj.normal != null) {
+      format |= 0x0C;
+      int length = obj.normal.length;
+      if (length == vs && length != fs) format &= ~4;
+      if (length != vs && length == fs) format &= ~8;
+    }
+    if (obj.texture != null) format |= 0x10;
     int size = 3 + 2 + 2 + 2 * vs + 2 + 2 * fs;
     if ((format & 0x04) != 0) size += 2 * fs;
     if ((format & 0x08) != 0) size += 2 * vs;

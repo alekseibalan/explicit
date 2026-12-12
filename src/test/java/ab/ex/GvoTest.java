@@ -32,9 +32,13 @@ class GvoTest {
       for (int normal = 0; normal < 3; normal++) {
         int mask = texture << 4 | normal << 2 | 3;
         byte[] flat = Gvo.filter(gvo, mask);
-        assertArrayEquals(flat, Gvo.filter(Gvo.saveGvo(Gvo.loadGvo(flat)), mask), Integer.toBinaryString(mask));
+        assertArrayEquals(flat, Gvo.saveGvo(Gvo.loadGvo(flat)), Integer.toBinaryString(mask));
+        assertArrayEquals(flat, Gvo.saveGvo(Gvo.loadGvo(flat, false)));
+        assertArrayEquals(flat, Gvo.saveGvo(Gvo.loadGvo(flat, true)));
       }
     }
+    assertArrayEquals(Gvo.filter(gvo, 0b11011), Gvo.saveGvo(Gvo.loadGvo(gvo, false)));
+    assertArrayEquals(Gvo.filter(gvo, 0b10111), Gvo.saveGvo(Gvo.loadGvo(gvo, true)));
   }
 
 }

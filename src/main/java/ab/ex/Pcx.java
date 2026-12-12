@@ -17,10 +17,7 @@
 
 package ab.ex;
 
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
-import java.io.File;
-import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
@@ -82,10 +79,6 @@ public class Pcx {
       for (int x = 0; x < w; x++) {
         image.setRGB(x, y, rgb[bytes[bp++] & 0xFF]);
       }
-    }
-    try {
-      ImageIO.write(image, "png", new File("assets/test.png"));
-    } catch (IOException e) {
     }
     return image;
   }
