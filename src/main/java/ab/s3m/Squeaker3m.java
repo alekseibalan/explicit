@@ -67,7 +67,7 @@ public class Squeaker3m implements Runnable, AutoCloseable {
   S3mContainer mod;
   List<S3mInstrument> instruments;
   Map<Integer, Integer> sampleOffset = new HashMap<>();
-  private final Receiver receiver;
+  Receiver receiver;
   private final ScheduledExecutorService executorService;
   int[][] last = new int[16][5];
   int[] vibrato = new int[16];
@@ -256,6 +256,10 @@ public class Squeaker3m implements Runnable, AutoCloseable {
     } catch (Exception e) {
       log(e.getMessage());
     }
+  }
+
+  public boolean isPlaying() {
+    return row >= 0 && row >> 6 < mod.orders.length;
   }
 
   public void open() {

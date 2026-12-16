@@ -36,6 +36,8 @@ import ab.s3m.Squeaker3m;
  */
 public class ExplicitDemo implements Runnable {
 
+  static final int MUSIC_ROWS = 94 * 64 - 32;
+
   boolean open;
 
   static int timecode(Squeaker3m player) {
