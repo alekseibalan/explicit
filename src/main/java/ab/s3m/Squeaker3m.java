@@ -74,8 +74,8 @@ public class Squeaker3m implements Runnable, AutoCloseable {
   int[] volume256 = new int[16];
   int[] pitch = new int[16];
   int[][] fxLast = new int[25][16];
-  int row = -64 / 8; //78 * 64;
-  int tick;
+  public int row = -64 / 8; //78 * 64;
+  public int tick;
 
   public Squeaker3m(S3mContainer mod) {
     this.mod = mod;
@@ -123,7 +123,6 @@ public class Squeaker3m implements Runnable, AutoCloseable {
     }
 //    LockSupport.parkNanos(1_000_000_000L); // FIXME: 2026-04-24 idk how long it takes for Gervill to warm up
     executorService = Executors.newScheduledThreadPool(1);
-    executorService.scheduleAtFixedRate(this, 0, 60_000_000 / 24 / mod.tempo(), TimeUnit.MICROSECONDS);
   }
 
   public static ShortMessage newShortMessage(int command, int channel, int data1, int data2) {
@@ -259,6 +258,10 @@ public class Squeaker3m implements Runnable, AutoCloseable {
     }
   }
 
+  public void open() {
+    executorService.scheduleAtFixedRate(this, 0, 60_000_000 / 24 / mod.tempo(), TimeUnit.MICROSECONDS);
+  }
+
   @Override
   public void close() {
     executorService.shutdown();
@@ -267,6 +270,7 @@ public class Squeaker3m implements Runnable, AutoCloseable {
   public static void main(String[] args) throws IOException {
     byte[] bytes = Files.readAllBytes(Paths.get("assets/test.s3m"));
     Squeaker3m squeaker = new Squeaker3m(S3mContainer.fromBytes(bytes));
+    squeaker.open();
   }
 
 }
