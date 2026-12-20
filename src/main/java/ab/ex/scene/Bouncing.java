@@ -17,6 +17,8 @@
 
 package ab.ex.scene;
 
+import java.awt.Graphics;
+import java.awt.Image;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -27,7 +29,9 @@ import java.util.List;
 
 import javax.imageio.ImageIO;
 
+import ab.ex.Caption;
 import ab.ex.ExCsv;
+import ab.ex.Fnt;
 import ab.ex.OutStream;
 import ab.ex.State;
 import ab.ex.UnityShape;
@@ -46,6 +50,9 @@ public class Bouncing implements Scene {
   int frame = 0;
   List<Integer> m;
   int[][] motion;
+  Caption caption;
+  Graphics graphics;
+  Image image;
 
   @Override
   public int startTimecode() {
@@ -62,6 +69,8 @@ public class Bouncing implements Scene {
         .translation(m[A.DX.ordinal()], m[A.DY.ordinal()], m[A.DZ.ordinal()]);
     light.translation(m[A.LX.ordinal()], m[A.LY.ordinal()], m[A.LZ.ordinal()]);
     engine3d.update();
+    caption.update((timecode - startTimecode()) >> 2);
+    caption.drawImage(image);
   }
 
   @Override
@@ -91,7 +100,7 @@ public class Bouncing implements Scene {
     BufferedImage background;
     try {
       background = state.rgb(640, 400, ImageIO.read(new ByteArrayInputStream(state.readAllBytes("DUCKBACK.GIF"))));
-      // background = ImageIO.read(new ByteArrayInputStream(readAllBytes("demo96_source.png")));
+      // background = ImageIO.read(new ByteArrayInputStream(state.readAllBytes("demo96_source.png")));
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
@@ -108,6 +117,13 @@ public class Bouncing implements Scene {
     shadow = new UnityShape(engine3d, duckObj.scale(xs));
     shadow.shape.setColor(0xFF000000);
     light = engine3d.light().setColor(-1);
+    byte[] bytes = state.readAllBytes("ANCIENTU.FNT");
+    int[] pal = {0, 0xFF868686, 0xFF8E8E8E, 0xFF969696, 0xFF9E9E9E, 0xFFA6A6A6, 0xFFAEAEAE, 0xFFB6B6B6,
+        0xFFBEBEBE, 0xFFC7C7C7, 0xFFCFCFCF, 0xFFD7D7D7, 0xFFDFDFDF, 0xFFE7E7E7, 0xFFEFEFEF, 0xFFF7F7F7};
+    Fnt fnt = new Fnt(pal, bytes, " !#$%&'()*,-./0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
+    image = state.screenImage;
+    caption = new Caption(fnt);
+    caption.text("Boing.", 4, 153).appears(0x40, 0xA0);
   }
 
   @Override

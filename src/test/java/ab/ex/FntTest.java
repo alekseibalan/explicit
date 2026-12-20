@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
-import java.awt.Image;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
@@ -62,27 +61,12 @@ class FntTest {
   void loading() throws IOException {
     byte[] bytes = Files.readAllBytes(Paths.get("assets/fnt/ANCIENTU.FNT"));
     BufferedImage loading = ImageIO.read(getClass().getResourceAsStream("loading.png"));
-    byte[] pal = {0, 0, 0,
-        (byte) 0x11, (byte) 0x11, (byte) 0x11,
-        (byte) 0x22, (byte) 0x22, (byte) 0x22,
-        (byte) 0x33, (byte) 0x33, (byte) 0x33,
-        (byte) 0x44, (byte) 0x44, (byte) 0x44,
-        (byte) 0x55, (byte) 0x55, (byte) 0x55,
-        (byte) 0x66, (byte) 0x66, (byte) 0x66,
-        (byte) 0x77, (byte) 0x77, (byte) 0x77,
-        (byte) 0x88, (byte) 0x88, (byte) 0x88,
-        (byte) 0x99, (byte) 0x99, (byte) 0x99,
-        (byte) 0xAA, (byte) 0xAA, (byte) 0xAA,
-        (byte) 0xBB, (byte) 0xBB, (byte) 0xBB,
-        (byte) 0xCC, (byte) 0xCC, (byte) 0xCC,
-        (byte) 0xDD, (byte) 0xDD, (byte) 0xDD,
-        (byte) 0xEE, (byte) 0xEE, (byte) 0xEE,
-        (byte) 0xFF, (byte) 0xFF, (byte) 0xFF,
-      };
+    int[] pal = {0, 0xFF868686, 0xFF8E8E8E, 0xFF969696, 0xFF9E9E9E, 0xFFA6A6A6, 0xFFAEAEAE, 0xFFB6B6B6,
+        0xFFBEBEBE, 0xFFC7C7C7, 0xFFCFCFCF, 0xFFD7D7D7, 0xFFDFDFDF, 0xFFE7E7E7, 0xFFEFEFEF, 0xFFF7F7F7};
     Fnt fnt = new Fnt(pal, bytes, " !#$%&'()*,-./0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
     Screen screen = new Screen();
     screen.image.getGraphics().drawImage(loading, 0, 0, null);
-    fnt.print(screen.image, "Loading and Decrunching...\n%99.2", new Rectangle(2, -19, 0, 22));
+    fnt.print(screen.image, "Loading and Decrunching...\n%99.2", new Point(2, -19), 22, 2);
     fnt.print(screen.image, "Please wait...", new Point(2, 48));
     idle(screen);
   }
@@ -96,7 +80,7 @@ class FntTest {
     Fnt fnt = new Fnt(Fnt.sixBit(pal), bytes, " !#$%&'()*,-./0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz[]");
     Screen screen = new Screen();
     screen.image.getGraphics().drawImage(loading, 0, 0, null);
-    fnt.print(screen.image, "XLoop:\nMov bx,bp\nMov bl,dh\nAdd edx,DeltaI\nMov ch,ss:bx", new Rectangle(10, 1, 0, 32));
+    fnt.print(screen.image, "XLoop:\nMov bx,bp\nMov bl,dh\nAdd edx,DeltaI\nMov ch,ss:bx", new Point(10, 1), 32, 10);
     idle(screen);
   }
 
@@ -118,22 +102,14 @@ class FntTest {
   }
 
   @Test
-  // @Disabled
+  @Disabled
   void explicit() throws IOException {
     byte[] bytes = getClass().getResourceAsStream("EXCOLOR.FNT").readAllBytes();
-    // BufferedImage loading = ImageIO.read(getClass().getResourceAsStream("explicit.png"));
-    BufferedImage loading = Pcx.loadPcx(Files.readAllBytes(Paths.get("assets/explicit/EXBW.PCX")));
-    byte[] pal = {0, 0, 0,
-        (byte) 0x51, (byte) 0x2C, (byte) 0xA6,
-        (byte) 0x51, (byte) 0x2C, (byte) 0x96,
-        (byte) 0x51, (byte) 0x51, (byte) 0x8E,
-        (byte) 0x65, (byte) 0x61, (byte) 0xA6,
-        (byte) 0x7D, (byte) 0x6D, (byte) 0xC3,
-        (byte) 0x9E, (byte) 0x79, (byte) 0xDF,
-      };
+    BufferedImage exbw = Pcx.loadPcx(Files.readAllBytes(Paths.get("assets/explicit/EXBW.PCX")));
+    int[] pal = {0, 0xFF512CA6, 0xFF512C96, 0xFF51518E, 0xFF6561A6, 0xFF7D6DC3, 0xFF9E79DF};
     Fnt fnt = new Fnt(pal, bytes, "CEILPXit");
     Screen screen = new Screen();
-    screen.image.getGraphics().drawImage(loading, 0, 0, null);
+    screen.image.getGraphics().drawImage(exbw, 0, 0, null);
     fnt.print(screen.image, "E", new Point(1, 32));
     fnt.print(screen.image, "X", new Point(48, 51));
     fnt.print(screen.image, "P", new Point(103, 42));
