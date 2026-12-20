@@ -96,10 +96,10 @@ public class Bouncing implements Scene {
     }
     this.motion = list.toArray(new int[0][]);
     engine3d = state.engine3d;
-    Obj duckObj = state.readGvo("DUCK1.GVO");
+    Obj duckObj = state.loader.gvo("duck1");
     BufferedImage background;
     try {
-      background = state.rgb(640, 400, ImageIO.read(new ByteArrayInputStream(state.readAllBytes("DUCKBACK.GIF"))));
+      background = state.rgb(640, 400, ImageIO.read(new ByteArrayInputStream(state.loader.raw("duckback"))));
       // background = ImageIO.read(new ByteArrayInputStream(state.readAllBytes("demo96_source.png")));
     } catch (IOException e) {
       throw new UncheckedIOException(e);
@@ -117,7 +117,7 @@ public class Bouncing implements Scene {
     shadow = new UnityShape(engine3d, duckObj.scale(xs));
     shadow.shape.setColor(0xFF000000);
     light = engine3d.light().setColor(-1);
-    byte[] bytes = state.readAllBytes("ANCIENTU.FNT");
+    byte[] bytes = state.loader.raw("ancientu");
     int[] pal = {0, 0xFF868686, 0xFF8E8E8E, 0xFF969696, 0xFF9E9E9E, 0xFFA6A6A6, 0xFFAEAEAE, 0xFFB6B6B6,
         0xFFBEBEBE, 0xFFC7C7C7, 0xFFCFCFCF, 0xFFD7D7D7, 0xFFDFDFDF, 0xFFE7E7E7, 0xFFEFEFEF, 0xFFF7F7F7};
     Fnt fnt = new Fnt(pal, bytes, " !#$%&'()*,-./0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");

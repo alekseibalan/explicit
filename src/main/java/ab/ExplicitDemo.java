@@ -51,13 +51,13 @@ public class ExplicitDemo implements Runnable {
     ExCsv exc = new ExCsv();
     for (int i = 0; i < motion.length; i++) motion[i] = scenes[i].validate(exc);
     int scene = 0;
+    State state = new State();
 
     Screen screen = new Screen();
     screen.image = new BufferedImage(640, 400, BufferedImage.TYPE_INT_RGB);
     screen.preferredSize = new Dimension(640, 400);
-    State state = new State();
     state.screenImage = screen.image;
-    Squeaker3m player = new Squeaker3m(S3mContainer.fromBytes(state.readAllBytes("TEKREMIX.S3M")));
+    Squeaker3m player = new Squeaker3m(S3mContainer.fromBytes(state.loader.raw("tekremix")));
     player.row = 0x0B00 / 4;
     state.engine3d = new EngineFx().open(screen.image);
     player.open();

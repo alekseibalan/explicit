@@ -34,7 +34,7 @@ public class Fnt {
     for (int i = 0, c = 0; i < fnt.length; i++) {
       if (fnt[i] == 0) continue;
       index[chars.charAt(c++)] = i;
-      i += fnt[i++] * fnt[i++] + 2;
+      i += (fnt[i++] & 0xFF) * (fnt[i++] & 0xFF) + 2;
     }
   }
 
@@ -56,9 +56,9 @@ public class Fnt {
 
   void print(DataBuffer buffer, int f, Point r, int width, boolean visible) {
     if (f == 0) throw new IllegalStateException();
-    int w = fnt[f++];
-    int h = fnt[f++];
-    int h1 = fnt[f++];
+    int w = fnt[f++] & 0xFF;
+    int h = fnt[f++] & 0xFF;
+    int h1 = fnt[f++] & 0xFF;
     int w1 = fnt[f++];
     r.x -= w1;
     if (visible) {
