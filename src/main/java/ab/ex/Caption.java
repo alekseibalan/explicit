@@ -51,7 +51,7 @@ public class Caption {
   BufferedImage screen = new BufferedImage(320, 200, BufferedImage.TYPE_INT_ARGB);
   Graphics graphics;
   Fnt fnt;
-  Text[] texts = new Text[0];
+  public Text[] texts = new Text[0];
 
   public Caption(Fnt fnt) {
     this.fnt = fnt;

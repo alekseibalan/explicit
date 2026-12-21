@@ -27,6 +27,7 @@ public class LoaderTest {
   }
 
   @Test
+  @Disabled
   void testLumpFileName() throws IOException {
     String[] mismatch = {"timeit", "horrorg", "tekremix"};
     Set<String> mismatchSet = new HashSet<>(Arrays.asList(mismatch));

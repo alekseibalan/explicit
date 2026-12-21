@@ -18,20 +18,13 @@
 package ab.ex.scene;
 
 import java.awt.Graphics;
-import java.awt.Image;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.imageio.ImageIO;
-
 import ab.ex.Caption;
 import ab.ex.ExCsv;
-import ab.ex.Fnt;
 import ab.ex.OutStream;
 import ab.ex.State;
 import ab.ex.UnityShape;
@@ -52,7 +45,7 @@ public class Bouncing implements Scene {
   int[][] motion;
   Caption caption;
   Graphics graphics;
-  Image image;
+  BufferedImage image;
 
   @Override
   public int startTimecode() {
@@ -75,6 +68,7 @@ public class Bouncing implements Scene {
 
   @Override
   public void open(State state, byte[] motion) {
+    image = state.screenImage;
     ByteBuffer buffer = ByteBuffer.wrap(motion);
     List<int[]> list = new ArrayList<>();
     while (buffer.hasRemaining()) {
@@ -97,15 +91,8 @@ public class Bouncing implements Scene {
     this.motion = list.toArray(new int[0][]);
     engine3d = state.engine3d;
     Obj duckObj = state.loader.gvo("duck1");
-    BufferedImage background;
-    try {
-      background = state.rgb(640, 400, ImageIO.read(new ByteArrayInputStream(state.loader.raw("duckback"))));
-      // background = ImageIO.read(new ByteArrayInputStream(state.readAllBytes("demo96_source.png")));
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
-    // Sketch2.renderNoise(background);
-
+    BufferedImage background = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB);
+    state.fit(state.loader.image("duckback"), background);
     engine3d
         .setFarClip(0x80000)
         .setFocalLength(62)
@@ -117,19 +104,12 @@ public class Bouncing implements Scene {
     shadow = new UnityShape(engine3d, duckObj.scale(xs));
     shadow.shape.setColor(0xFF000000);
     light = engine3d.light().setColor(-1);
-    byte[] bytes = state.loader.raw("ancientu");
-    int[] pal = {0, 0xFF868686, 0xFF8E8E8E, 0xFF969696, 0xFF9E9E9E, 0xFFA6A6A6, 0xFFAEAEAE, 0xFFB6B6B6,
-        0xFFBEBEBE, 0xFFC7C7C7, 0xFFCFCFCF, 0xFFD7D7D7, 0xFFDFDFDF, 0xFFE7E7E7, 0xFFEFEFEF, 0xFFF7F7F7};
-    Fnt fnt = new Fnt(pal, bytes, " !#$%&'()*,-./0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
-    image = state.screenImage;
-    caption = new Caption(fnt);
+    caption = new Caption(state.font);
     caption.text("Boing.", 4, 153).appears(0x40, 0xA0);
   }
 
   @Override
   public void close() {
-    // TODO Auto-generated method stub
-
   }
 
   @Override

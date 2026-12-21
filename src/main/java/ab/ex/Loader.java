@@ -17,17 +17,19 @@
 
 package ab.ex;
 
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+
+import javax.imageio.ImageIO;
 
 import ab.nbsnk.Obj;
 
@@ -83,7 +85,16 @@ public class Loader {
     return obj;
   }
 
-  public byte[] readAllBytes(String file) {
+  public BufferedImage image(String file) {
+    byte[] bytes = data.get(file);
+    try {
+      return ImageIO.read(new ByteArrayInputStream(bytes));
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  byte[] readAllBytes(String file) {
     try {
       return Files.readAllBytes(Paths.get(file));
     } catch (IOException e) {
@@ -91,7 +102,7 @@ public class Loader {
     }
   }
 
-  public static Map<String, byte[]> readWad(byte[] bytes) {
+  static Map<String, byte[]> readWad(byte[] bytes) {
     // this file format differs from doom wad
     ByteBuffer buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
     buffer.position(bytes.length - 8);

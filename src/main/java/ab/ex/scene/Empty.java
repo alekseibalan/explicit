@@ -17,30 +17,32 @@
 
 package ab.ex.scene;
 
+import java.awt.image.BufferedImage;
+
 import ab.ex.ExCsv;
 import ab.ex.State;
 
 public class Empty implements Scene {
 
-  State state;
-
-  @Override
-  public void close() {
-  }
-
-  @Override
-  public void open(State state, byte[] motion) {
-    this.state = state;
-  }
-
-  @Override
-  public void run(int timecode, long nano) {
-    state.screenImage.getGraphics().clearRect(0, 0, state.screenImage.getWidth(), state.screenImage.getHeight());
-  }
+  BufferedImage image;
 
   @Override
   public int startTimecode() {
     return 0x1000;
+  }
+
+  @Override
+  public void run(int timecode, long nano) {
+    image.getGraphics().clearRect(0, 0, image.getWidth(), image.getHeight());
+  }
+
+  @Override
+  public void open(State state, byte[] motion) {
+    image = state.screenImage;
+  }
+
+  @Override
+  public void close() {
   }
 
   @Override

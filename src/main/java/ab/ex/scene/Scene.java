@@ -22,12 +22,15 @@ import ab.ex.ExCsv;
 
 public interface Scene extends AutoCloseable {
   /**
-   * Filters the input csv, makes assertions, outputs the payload
-   * for the later consumption by open(). Assertions enabled, speed is not important.
-   * @param csv source raw csv with motion capture
-   * @return byte array of useful data or null
+   * @return starting timecode of the scene 8.6.2 pattern.row.tick
    */
-  byte[] validate(ExCsv csv);
+  int startTimecode();
+  /**
+   * Draws one frame of the scene.
+   * @param timecode 8.6.2 pattern.row.tick
+   * @param nano nanosecond from the start timecode
+   */
+  void run(int timecode, long nano);
   /**
    * Initializes the scene and loads objects to the engine.
    * @param state the demo context
@@ -40,13 +43,10 @@ public interface Scene extends AutoCloseable {
   @Override
   void close();
   /**
-   * Draws one frame of the scene.
-   * @param timecode 8.6.2 pattern.row.tick
-   * @param nano nanosecond from the start timecode
+   * Filters the input csv, makes assertions, outputs the payload
+   * for the later consumption by open(). Assertions enabled, speed is not important.
+   * @param csv source raw csv with motion capture
+   * @return byte array of useful data or null
    */
-  void run(int timecode, long nano);
-  /**
-   * @return starting timecode of the scene 8.6.2 pattern.row.tick
-   */
-  int startTimecode();
+  byte[] validate(ExCsv csv);
 }
