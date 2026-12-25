@@ -33,7 +33,7 @@ import ab.nbsnk.Obj;
 
 public class Bouncing implements Scene {
 
-  public enum A {TIMECODE, A1, A2, A3, DX, DY, DZ, SX, SY, SZ, LX, LY, LZ} // address
+  enum A {TIMECODE, A1, A2, A3, DX, DY, DZ, SX, SY, SZ, LX, LY, LZ} // address
 
   Engine3d engine3d;
   UnityShape duck;
@@ -111,6 +111,7 @@ public class Bouncing implements Scene {
   public byte[] validate(ExCsv csv) {
     boolean assertsEnabled = false;
     assert assertsEnabled = true;
+    if (!assertsEnabled) throw new AssertionError("java -ea");
     int x = csv.id("x");
     int y = csv.id("y");
     int z = csv.id("z");
@@ -123,7 +124,6 @@ public class Bouncing implements Scene {
     int mx = csv.id("mx");
     int my = csv.id("my");
     int mz = csv.id("mz");
-    if (!assertsEnabled) throw new AssertionError("java -ea");
     List<Integer> lights = new ArrayList<>();
     for (int i = 2; i <= 8; i++) {
       lights.add(csv.id("l" + i + "x"));
@@ -188,7 +188,7 @@ public class Bouncing implements Scene {
       stream.writeShort(ci[a1], ci[a2], ci[a3]);
       stream.writeInt(ci[x] + ci[mx], ci[y] + ci[my], -(ci[z] + ci[mz]));
       stream.writeShort(ci1[x] + ci1[mx], ci1[y] + ci1[my], -(ci1[z] + ci1[mz]));
-      stream.writeShort(ci[l1x] + ci[mx], ci[l1y] + ci[my], -(ci[l1z] + ci[mz]));
+      stream.writeShort(lx + ci[mx], ly + ci[my], -(lz + ci[mz]));
     }
     return stream.toByteArray();
   }

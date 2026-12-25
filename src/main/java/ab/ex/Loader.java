@@ -63,6 +63,12 @@ public class Loader {
       if (Files.exists(Paths.get(lf[i + 1]))) data.put(lf[i], readAllBytes(lf[i + 1]));
       if (!data.containsKey(lf[i])) throw new IllegalStateException(wadFile);
     }
+    System.arraycopy(new byte[]{ // cube texture fix
+        -1, 0, 0, 0, 0, -1, -1, 0, 0, -1, -1, -1, -1, -1, 0, -1, 0, 0, -1, -1, 0, 0, -1, 0,
+        0, 0, 0, -1, -1, -1, 0, 0, -1, -1, -1, 0, 0, 0, 0, -1, -1, -1, 0, 0, -1, -1, -1, 0,
+        -1, -1, -1, 0, 0, 0, -1, -1, 0, 0, 0, -1, -1, 0, 0, 0, 0, -1, -1, 0, 0, -1, -1, -1,
+    }, 0, data.get("cube"), 0xF9, 0x48);
+    // data.put("test0", readAllBytes("../../src/test/resources/maptest.png"));
   }
 
   @Deprecated

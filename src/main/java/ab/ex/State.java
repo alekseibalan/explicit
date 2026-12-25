@@ -18,6 +18,13 @@
 package ab.ex;
 
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.Map;
+import java.util.Objects;
+
+import javax.imageio.ImageIO;
 
 import ab.nbsnk.Engine3d;
 
@@ -27,6 +34,7 @@ public class State {
   public BufferedImage screenImage;
   public Loader loader = new Loader();
   public Fnt font;
+  public BufferedImage[] video = new BufferedImage[0x100];
 
   public State() {
     byte[] bytes = loader.raw("ancientu");
@@ -35,6 +43,28 @@ public class State {
     pal = new int[]{0, 0xB4BEBEBE, 0xBFBEBEBE, 0xC9BEBEBE, 0xD4BEBEBE, 0xDFBEBEBE, 0xEABEBEBE, 0xF4BEBEBE,
         0xFFBEBEBE, 0xFFC7C7C7, 0xFFCFCFCF, 0xFFD7D7D7, 0xFFDFDFDF, 0xFFE7E7E7, 0xFFEFEFEF, 0xFFF7F7F7}; // transparent
     font = new Fnt(pal, bytes, " !#$%&'()*,-./0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
+    // video
+    String[] libs = {"girls2", "guy100", "guy200", "guy300"};
+    int iv = 0;
+    BufferedImage img;
+    for (String lib : libs) {
+      Map<String, byte[]> map = new Jlib().apply(loader.raw(lib));
+      assert map.size() == 64 : "map size " + map.size();
+      for (int i = 0; i < 64; i++) {
+        String key = String.format("%s%02d.GIF", lib.toUpperCase(), i + 1);
+        ByteArrayInputStream stream = new ByteArrayInputStream(Objects.requireNonNull(map.get(key)));
+        try {
+          img = ImageIO.read(stream); // 4 bit indexed
+        } catch (IOException e) {
+          throw new UncheckedIOException(e);
+        }
+        assert 160 == img.getWidth() && 100 == img.getHeight();
+        video[iv++] = img;
+        // BufferedImage rgb = new BufferedImage(indexed.getWidth(), indexed.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        // rgb.createGraphics().drawImage(indexed, 0, 0, null);
+      }
+    }
+    assert iv == 0x100;
   }
 
   public void fit(BufferedImage s, BufferedImage d) {

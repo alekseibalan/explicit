@@ -60,8 +60,8 @@ public class Gvo {
       for (int i = 0; i < fs; i++) {
         int x = buffer.get() & 0xFF;
         int y = buffer.get() & 0xFF;
-        obj.texture[i * 2] = x / 255.0;
-        obj.texture[i * 2 + 1] = (255 - y) / 255.0; // FIXME: verify the texture position
+        obj.texture[i * 2] = (255 - x) / 255.0;
+        obj.texture[i * 2 + 1] = (255 - y) / 255.0; // verified with GFXFX Mesh Viewer v0.99
       }
       for (int i = 0; i < fs; i++) obj.face[i * 3 + 2] = i;
     }
@@ -126,7 +126,7 @@ public class Gvo {
       byte[] texture = new byte[fs * 2];
       for (int i = 0; i < fs; i++) {
         int j = obj.face[i * 3 + 2] * 2;
-        texture[i * 2] = (byte) Math.round(obj.texture[j++] * 255);
+        texture[i * 2] = (byte) (255 - Math.round(obj.texture[j++] * 255));
         texture[i * 2 + 1] = (byte) (255 - Math.round(obj.texture[j] * 255));
       }
       buffer.put(texture);

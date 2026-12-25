@@ -26,6 +26,7 @@ import ab.ex.scene.Bouncing;
 import ab.ex.scene.Credits;
 import ab.ex.scene.Empty;
 import ab.ex.scene.Placeholder;
+import ab.ex.scene.Upclose;
 import ab.jnc3.Screen;
 import ab.nbsnk.EngineFx;
 import ab.s3m.S3mContainer;
@@ -60,7 +61,7 @@ public class ExplicitDemo implements Runnable {
       new Scene(0x4480, new Placeholder("FlyingCubes")),
       new Scene(0x4600, new Placeholder("HoldVideo")),
       new Scene(0x4700, new Placeholder("LazyCubes")),
-      new Scene(0x5300, new Placeholder("UpClose")),
+      new Scene(0x5358, new Upclose()),
       new Scene(0x5B00, new Credits()),
       new Scene(0x5F00, new Placeholder("")),
     };
@@ -77,7 +78,8 @@ public class ExplicitDemo implements Runnable {
     screen.preferredSize = preferredSize;
     state.screenImage = new BufferedImage(preferredSize.width, preferredSize.height, BufferedImage.TYPE_INT_RGB);
     Squeaker3m player = new Squeaker3m(S3mContainer.fromBytes(state.loader.raw("tekremix")));
-    player.row = 0x5AC0 / 4;
+    player.row = 0x0BC0 / 4;
+    player.row = 0x5300 / 4;
     state.engine3d = new EngineFx().open(state.screenImage);
     player.open();
 

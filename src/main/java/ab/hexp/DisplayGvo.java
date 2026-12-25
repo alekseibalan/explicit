@@ -43,11 +43,7 @@ public class DisplayGvo {
     }
     Obj obj;
     //System.out.println(fileName);
-    switch (fileName.substring(fileName.length() - 4)) {
-      case ".obj": obj = Obj.load(bytes); break;
-      case ".GVO": obj = Gvo.loadGvo(bytes); break;
-      default: throw new IllegalStateException(fileName);
-    }
+    if (bytes[0] == 'G' && bytes[1] == 'V' && bytes[2] == 'O') obj = Gvo.loadGvo(bytes); else obj = Obj.load(bytes);
     //obj.id = (obj.face == null ? "-" : "f") + (obj.vertex == null ? "-" : "v") +
     //    (obj.normal == null ? "-" : "n") + (obj.texture == null ? "-" : "t") + " " + fileName;
     return obj;
