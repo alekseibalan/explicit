@@ -28,7 +28,6 @@ import ab.ex.scene.Empty;
 import ab.ex.scene.Placeholder;
 import ab.ex.scene.Upclose;
 import ab.jnc3.Screen;
-import ab.nbsnk.EngineFx;
 import ab.s3m.S3mContainer;
 import ab.s3m.Squeaker3m;
 
@@ -71,16 +70,14 @@ public class ExplicitDemo implements Runnable {
     int scene = 0;
     State state = new State();
 
-    Dimension preferredSize = new Dimension(640, 360);
-    // Dimension preferredSize = new Dimension(2 * 640, 2 * 360); // HD
+    // state.screenImage = new BufferedImage(2 * 640, 2 * 360, BufferedImage.TYPE_INT_RGB); // HD
     Screen screen = new Screen();
-    screen.image = new BufferedImage(preferredSize.width, preferredSize.height, BufferedImage.TYPE_INT_RGB);
-    screen.preferredSize = preferredSize;
-    state.screenImage = new BufferedImage(preferredSize.width, preferredSize.height, BufferedImage.TYPE_INT_RGB);
-    Squeaker3m player = new Squeaker3m(S3mContainer.fromBytes(state.loader.raw("tekremix")));
+    screen.preferredSize = new Dimension(state.screenImage.getWidth(), state.screenImage.getHeight());
+    screen.image = new BufferedImage(screen.preferredSize.width, screen.preferredSize.height, BufferedImage.TYPE_INT_RGB);
+    Squeaker3m player = new Squeaker3m(S3mContainer.fromBytes(state.raw("tekremix")));
     player.row = 0x0BC0 / 4;
     player.row = 0x5300 / 4;
-    state.engine3d = new EngineFx().open(state.screenImage);
+    state.open();
     player.open();
 
     open = true;
@@ -105,7 +102,7 @@ public class ExplicitDemo implements Runnable {
         nano = System.nanoTime();
       }
     }
-    state.engine3d.close();
+    state.close();
     screen.close();
     player.close();
   }

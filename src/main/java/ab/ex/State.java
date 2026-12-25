@@ -17,54 +17,95 @@
 
 package ab.ex;
 
+import java.awt.Dimension;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
 import javax.imageio.ImageIO;
 
 import ab.nbsnk.Engine3d;
+import ab.nbsnk.EngineFx;
+import ab.nbsnk.Obj;
 
-public class State {
+public class State implements AutoCloseable {
 
-  public Engine3d engine3d;
-  public BufferedImage screenImage;
-  public Loader loader = new Loader();
+  public BufferedImage screenImage = new BufferedImage(640, 360, BufferedImage.TYPE_INT_RGB);
+  public Engine3d engine3d = new EngineFx();
+
+  Map<String, byte[]> data = new LinkedHashMap<>();
   public Fnt font;
   public BufferedImage[] video = new BufferedImage[0x100];
 
   public State() {
-    byte[] bytes = loader.raw("ancientu");
-    int[] pal = {0, 0xFF868686, 0xFF8E8E8E, 0xFF969696, 0xFF9E9E9E, 0xFFA6A6A6, 0xFFAEAEAE, 0xFFB6B6B6,
-        0xFFBEBEBE, 0xFFC7C7C7, 0xFFCFCFCF, 0xFFD7D7D7, 0xFFDFDFDF, 0xFFE7E7E7, 0xFFEFEFEF, 0xFFF7F7F7}; // opaque
-    pal = new int[]{0, 0xB4BEBEBE, 0xBFBEBEBE, 0xC9BEBEBE, 0xD4BEBEBE, 0xDFBEBEBE, 0xEABEBEBE, 0xF4BEBEBE,
-        0xFFBEBEBE, 0xFFC7C7C7, 0xFFCFCFCF, 0xFFD7D7D7, 0xFFDFDFDF, 0xFFE7E7E7, 0xFFEFEFEF, 0xFFF7F7F7}; // transparent
-    font = new Fnt(pal, bytes, " !#$%&'()*,-./0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
-    // video
-    String[] libs = {"girls2", "guy100", "guy200", "guy300"};
-    int iv = 0;
-    BufferedImage img;
-    for (String lib : libs) {
-      Map<String, byte[]> map = new Jlib().apply(loader.raw(lib));
+
+    // load all files
+    String wadFileName = "EXPLICIT.WAD";
+    if (Files.exists(Paths.get(wadFileName))) data = readWad(readAllBytes(wadFileName));
+    String[] lfNames = LUMP_FILE_NAMES;
+    for (int i = 0; i < lfNames.length; i += 2) {
+      if (Files.exists(Paths.get(lfNames[i + 1]))) data.put(lfNames[i], readAllBytes(lfNames[i + 1]));
+      if (!data.containsKey(lfNames[i])) throw new IllegalStateException(wadFileName);
+    }
+    // data.put("test0", readAllBytes("../../src/test/resources/test0.png"));
+
+    // fix the broken texture
+    System.arraycopy(new byte[]{
+        -1, 0, 0, 0, 0, -1, -1, 0, 0, -1, -1, -1, -1, -1, 0, -1, 0, 0, -1, -1, 0, 0, -1, 0,
+        0, 0, 0, -1, -1, -1, 0, 0, -1, -1, -1, 0, 0, 0, 0, -1, -1, -1, 0, 0, -1, -1, -1, 0,
+        -1, -1, -1, 0, 0, 0, -1, -1, 0, 0, 0, -1, -1, 0, 0, 0, 0, -1, -1, 0, 0, -1, -1, -1,
+    }, 0, data.get("cube"), 0xF9, 0x48);
+
+    // extract video files
+    String[] videoJlibs = {"girls2", "guy100", "guy200", "guy300"};
+    int videoFrame = 0;
+    for (String lib : videoJlibs) {
+      Map<String, byte[]> map = new Jlib().apply(data.get(lib));
       assert map.size() == 64 : "map size " + map.size();
       for (int i = 0; i < 64; i++) {
         String key = String.format("%s%02d.GIF", lib.toUpperCase(), i + 1);
         ByteArrayInputStream stream = new ByteArrayInputStream(Objects.requireNonNull(map.get(key)));
         try {
-          img = ImageIO.read(stream); // 4 bit indexed
+          video[videoFrame++] = ImageIO.read(stream); // 4 bit indexed
         } catch (IOException e) {
           throw new UncheckedIOException(e);
         }
-        assert 160 == img.getWidth() && 100 == img.getHeight();
-        video[iv++] = img;
+        assert 160 == video[videoFrame - 1].getWidth() && 100 == video[videoFrame - 1].getHeight();
         // BufferedImage rgb = new BufferedImage(indexed.getWidth(), indexed.getHeight(), BufferedImage.TYPE_INT_ARGB);
         // rgb.createGraphics().drawImage(indexed, 0, 0, null);
       }
     }
-    assert iv == 0x100;
+    assert videoFrame == 0x100;
+
+    // default font
+    int[] pal = {0, 0xFF868686, 0xFF8E8E8E, 0xFF969696, 0xFF9E9E9E, 0xFFA6A6A6, 0xFFAEAEAE, 0xFFB6B6B6,
+        0xFFBEBEBE, 0xFFC7C7C7, 0xFFCFCFCF, 0xFFD7D7D7, 0xFFDFDFDF, 0xFFE7E7E7, 0xFFEFEFEF, 0xFFF7F7F7}; // opaque
+    pal = new int[]{0, 0xB4BEBEBE, 0xBFBEBEBE, 0xC9BEBEBE, 0xD4BEBEBE, 0xDFBEBEBE, 0xEABEBEBE, 0xF4BEBEBE,
+        0xFFBEBEBE, 0xFFC7C7C7, 0xFFCFCFCF, 0xFFD7D7D7, 0xFFDFDFDF, 0xFFE7E7E7, 0xFFEFEFEF, 0xFFF7F7F7}; // transparent
+    this.font = new Fnt(pal, data.get("ancientu"),
+        " !#$%&'()*,-./0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
+  }
+
+  /**
+   * Opens the devices.
+   */
+  public State open() {
+    engine3d.open(screenImage);
+    return this;
+  }
+
+  @Override
+  public void close() {
+    engine3d.close();
   }
 
   public void fit(BufferedImage s, BufferedImage d) {
@@ -86,5 +127,84 @@ public class State {
     rgb.createGraphics().drawImage(image, 0, 0, w, h, null);
     return rgb;
   }
+
+  @Deprecated
+  public byte[] raw(String file) {
+    return data.get(file);
+  }
+
+  public Obj gvo(String file, boolean flatNormal) {
+    Obj obj = Gvo.loadGvo(data.get(file), flatNormal);
+    if (obj.normal != null) Obj.normalizeNormal(obj);
+    if (obj.texture == null) obj.texture = new double[]{0, 0,};
+    // preprocess from Unity to nbsnk coordinates, invert z
+    for (int i = 2; i < obj.vertex.length; i += 3) obj.vertex[i] *= -1;
+    for (int i = 2; i < obj.normal.length; i += 3) obj.normal[i] *= -1;
+    for (int i = 0; i < obj.face.length; i += 9) {
+      int[] a = Arrays.copyOfRange(obj.face, i, i + 3);
+      System.arraycopy(obj.face, i + 3, obj.face, i, 3);
+      System.arraycopy(a, 0, obj.face, i + 3, 3);
+    }
+    return obj;
+  }
+
+  public BufferedImage image(String file) {
+    byte[] bytes = data.get(file);
+    try {
+      return ImageIO.read(new ByteArrayInputStream(bytes));
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  byte[] readAllBytes(String file) {
+    try {
+      return Files.readAllBytes(Paths.get(file));
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  static Map<String, byte[]> readWad(byte[] bytes) {
+    // this file format differs from doom wad
+    ByteBuffer buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+    buffer.position(bytes.length - 8);
+    int lumps = buffer.getInt();
+    if (buffer.getInt() != bytes.length) throw new IllegalStateException();
+    buffer.position(bytes.length - 8 - lumps * 16);
+    Map<String, byte[]> map = new LinkedHashMap<>();
+    int total = 0;
+    byte[] str8 = new byte[8];
+    for (int i = 0; i < lumps; i++) {
+      buffer.get(str8);
+      int sl = 0;
+      while (sl < 8) if (str8[sl] != 0) sl++; else break;
+      String name = new String(Arrays.copyOf(str8, sl));
+      int size = buffer.getInt();
+      int o = bytes.length - buffer.getInt();
+      map.put(name, Arrays.copyOfRange(bytes, o, o + size));
+      total += size;
+    }
+    if (total + lumps * 16 + 8 != bytes.length) throw new IllegalStateException();
+    return map;
+  }
+
+  public static final String[] LUMP_FILE_NAMES = {
+      "endscren", "ENDSCREN.BIN", "table", "TABLE.DAT", "ancientu", "ANCIENTU.FNT", "excolor", "EXCOLOR.FNT",
+      "symbols", "SYMBOLS.FNT", "credits", "CREDITS.GIF", "duckback", "DUCKBACK.GIF", "horrorg", "HORROR.GIF",
+      "timeback", "TIMEBACK.GIF", "chrmface", "CHRMFACE.GVO", "cross", "CROSS.GVO", "cube", "CUBE.GVO",
+      "duck1", "DUCK1.GVO", "phish0", "PHISH0.GVO", "phish1", "PHISH1.GVO", "phish2", "PHISH2.GVO",
+      "phish3", "PHISH3.GVO", "phish4", "PHISH4.GVO", "phish5", "PHISH5.GVO", "phish6", "PHISH6.GVO",
+      "phish7", "PHISH7.GVO", "phish8", "PHISH8.GVO", "phish9", "PHISH9.GVO", "phish10", "PHISH10.GVO",
+      "phish11", "PHISH11.GVO", "phish12", "PHISH12.GVO", "phish13", "PHISH13.GVO", "phish14", "PHISH14.GVO",
+      "phish15", "PHISH15.GVO", "rcube", "RCUBE.GVO", "rock1", "ROCK1.GVO", "romulan", "ROMULAN.GVO",
+      "sinecube", "SINECUBE.GVO", "skull", "SKULL.GVO", "sphere", "SPHERE.GVO", "torus", "TORUS.GVO",
+      "torusa", "TORUSA.GVO", "torusb", "TORUSB.GVO", "duckit", "DUCKBACK.IT", "juliait", "JULIA.IT",
+      "phishit", "PHISH.IT", "timeit", "TIMELINE.IT", "videoit", "VIDEO.IT", "girls2", "GIRLS2.LIB",
+      "guy100", "GUY100.LIB", "guy200", "GUY200.LIB", "guy300", "GUY300.LIB", "juliapal", "JULIA.PAL",
+      "phishpal", "PHISH.PAL", "symbpal", "SYMBOLS.PAL", "timepal", "TIMELINE.PAL", "bump", "BUMP.PCX",
+      "exbw", "EXBW.PCX", "phish", "PHISH.PCX", "tldark", "TLDARK.PCX", "tlearth", "TLEARTH.PCX",
+      "tllight", "TLLIGHT.PCX", "tunneltx", "TUNNELTX.PCX", "watertex", "WATERTEX.PCX", "tekremix", "TEKREMIX.S3M",
+      "phishtt", "PHISH.TT"};
 
 }

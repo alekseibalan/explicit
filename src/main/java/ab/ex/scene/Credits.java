@@ -40,7 +40,7 @@ public class Credits implements Scene {
   public void open(State state, byte[] motion) {
     screen = state.screenImage;
     credits = new BufferedImage(screen.getWidth(), screen.getHeight(), BufferedImage.TYPE_INT_RGB);
-    state.fit(state.loader.image("credits"), credits);
+    state.fit(state.image("credits"), credits);
   }
 
   @Override

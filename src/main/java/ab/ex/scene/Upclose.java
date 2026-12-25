@@ -100,13 +100,13 @@ public class Upclose implements Scene {
     engine3d = state.engine3d;
     engine3d.setFarClip(0x80000).setFocalLength(62).setAmbient(0xFFCCCCCC)
         .background(new BufferedImage(screen.getWidth(), screen.getHeight(), BufferedImage.TYPE_INT_RGB));
-    cube = new UnityShape(engine3d, state.loader.gvo("cube"));
+    cube = new UnityShape(engine3d, state.gvo("cube", true));
     cube.shape.setColor(0xFFFFCCFF);
     light = engine3d.light().setColor(0xFFCCCCCC);
 
     // zombie art
     background = new BufferedImage(screen.getWidth(), screen.getHeight(), BufferedImage.TYPE_INT_RGB);
-    BufferedImage image = state.loader.image("horrorg");
+    BufferedImage image = state.image("horrorg");
     int w = image.getWidth() * background.getHeight() / image.getHeight();
     background.createGraphics().drawImage(image, background.getWidth() - w, 0, w, background.getHeight(), null);
     video = state.video;

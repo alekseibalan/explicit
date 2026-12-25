@@ -85,9 +85,9 @@ public class Bouncing implements Scene {
     }
     this.motion = list.toArray(new int[0][]);
     engine3d = state.engine3d;
-    Obj duckObj = state.loader.gvo("duck1");
+    Obj duckObj = state.gvo("duck1", false);
     BufferedImage background = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB);
-    state.fill(state.loader.image("duckback"), background);
+    state.fill(state.image("duckback"), background);
     engine3d
         .setFarClip(0x80000)
         .setFocalLength(62)
