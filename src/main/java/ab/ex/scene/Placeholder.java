@@ -28,20 +28,13 @@ import ab.ex.State;
 
 public class Placeholder implements Scene {
 
-  int startTimecode;
   String message;
   BufferedImage image;
   Graphics2D graphics;
   Caption caption;
 
-  public Placeholder(int startTimecode, String message) {
-    this.startTimecode = startTimecode;
+  public Placeholder(String message) {
     this.message = message;
-  }
-
-  @Override
-  public int startTimecode() {
-    return startTimecode;
   }
 
   @Override

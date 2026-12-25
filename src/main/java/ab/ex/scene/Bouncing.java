@@ -48,21 +48,16 @@ public class Bouncing implements Scene {
   BufferedImage image;
 
   @Override
-  public int startTimecode() {
-    return 0x0C00;
-  }
-
-  @Override
   public void run(int timecode, long nano) {
     while (frame < motion.length - 1 && timecode >= motion[frame + 1][A.TIMECODE.ordinal()]) frame++;
     int[] m = motion[frame];
     shadow.rotation(m[A.A1.ordinal()], m[A.A2.ordinal()], m[A.A3.ordinal()])
-        .translation(xs * m[A.SX.ordinal()], xs * m[A.SY.ordinal()], -xs * m[A.SZ.ordinal()]);
+        .translation(xs * m[A.SX.ordinal()], xs * m[A.SY.ordinal()], xs * m[A.SZ.ordinal()]);
     duck.rotation(m[A.A1.ordinal()], m[A.A2.ordinal()], m[A.A3.ordinal()])
         .translation(m[A.DX.ordinal()], m[A.DY.ordinal()], m[A.DZ.ordinal()]);
-    light.translation(m[A.LX.ordinal()], m[A.LY.ordinal()], m[A.LZ.ordinal()]);
+    light.translation(m[A.LX.ordinal()], m[A.LY.ordinal()], m[A.DZ.ordinal()] - 2 * m[A.LZ.ordinal()]); // Z is wrong
     engine3d.update();
-    caption.update((timecode - startTimecode()) >> 2);
+    caption.update(timecode >> 2);
     caption.drawImage(image);
   }
 
@@ -92,11 +87,11 @@ public class Bouncing implements Scene {
     engine3d = state.engine3d;
     Obj duckObj = state.loader.gvo("duck1");
     BufferedImage background = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB);
-    state.fit(state.loader.image("duckback"), background);
+    state.fill(state.loader.image("duckback"), background);
     engine3d
         .setFarClip(0x80000)
         .setFocalLength(62)
-        .setAmbient(0xFF3f3f3f)
+        .setAmbient(0xFF4f4f4f)
         .background(background);
 
     duck = new UnityShape(engine3d, duckObj);
@@ -136,6 +131,7 @@ public class Bouncing implements Scene {
       lights.add(csv.id("l" + i + "z"));
     }
     OutStream stream = new OutStream();
+    int timeCodeStart = -1;
     for (int i = 0; i < csv.size; i++) {
       int[] ci = csv.i[i];
       String[] cs = csv.s[i];
@@ -186,8 +182,9 @@ public class Bouncing implements Scene {
       }
       assert lx != 0 || ly != 0 || lz != 0;
       String[] timecode = cs[csv.id("timecode")].split(":");
-      stream.writeShort(Integer.parseInt(timecode[0], 16) << 8 | Integer.parseInt(timecode[1], 16) << 2 |
-          Integer.parseInt(timecode[2]));
+      if (timeCodeStart < 0) timeCodeStart = Integer.parseInt(timecode[0], 16);
+      stream.writeShort(Integer.parseInt(timecode[0], 16) - timeCodeStart << 8 |
+          Integer.parseInt(timecode[1], 16) << 2 | Integer.parseInt(timecode[2]));
       stream.writeShort(ci[a1], ci[a2], ci[a3]);
       stream.writeInt(ci[x] + ci[mx], ci[y] + ci[my], -(ci[z] + ci[mz]));
       stream.writeShort(ci1[x] + ci1[mx], ci1[y] + ci1[my], -(ci1[z] + ci1[mz]));

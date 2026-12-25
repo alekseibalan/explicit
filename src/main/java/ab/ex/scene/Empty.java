@@ -27,11 +27,6 @@ public class Empty implements Scene {
   BufferedImage image;
 
   @Override
-  public int startTimecode() {
-    return 0x1000;
-  }
-
-  @Override
   public void run(int timecode, long nano) {
     image.getGraphics().clearRect(0, 0, image.getWidth(), image.getHeight());
   }

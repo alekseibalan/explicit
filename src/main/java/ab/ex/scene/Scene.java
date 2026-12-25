@@ -22,12 +22,8 @@ import ab.ex.ExCsv;
 
 public interface Scene extends AutoCloseable {
   /**
-   * @return starting timecode of the scene 8.6.2 pattern.row.tick
-   */
-  int startTimecode();
-  /**
    * Draws one frame of the scene.
-   * @param timecode 8.6.2 pattern.row.tick
+   * @param relative timecode 8.6.2 pattern.row.tick
    * @param nano nanosecond from the start timecode
    */
   void run(int timecode, long nano);

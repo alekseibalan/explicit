@@ -20,25 +20,27 @@ package ab.ex.scene;
 import java.awt.image.BufferedImage;
 
 import ab.ex.ExCsv;
+import ab.ex.Fade;
 import ab.ex.State;
 
 public class Credits implements Scene {
 
-  BufferedImage image;
-
-  @Override
-  public int startTimecode() {
-    return 0x1000;
-  }
+  BufferedImage screen;
+  BufferedImage credits;
 
   @Override
   public void run(int timecode, long nano) {
-    image.getGraphics().clearRect(0, 0, image.getWidth(), image.getHeight());
+    screen.getGraphics().drawImage(credits, 0, 0, null);
+    int t = (timecode >> 2) * 3 + (timecode & 3);
+    if (t <= 0x80) Fade.whiteout(screen, 1 - (t / (double) 0x80));
+    if (timecode >= 0x300) Fade.blackout(screen, ((timecode - 0x300) >> 2) / (double) 0x20);
   }
 
   @Override
   public void open(State state, byte[] motion) {
-    image = state.screenImage;
+    screen = state.screenImage;
+    credits = new BufferedImage(screen.getWidth(), screen.getHeight(), BufferedImage.TYPE_INT_RGB);
+    state.fit(state.loader.image("credits"), credits);
   }
 
   @Override

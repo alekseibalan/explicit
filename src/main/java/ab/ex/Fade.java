@@ -1,0 +1,66 @@
+/*
+ * Copyright (C) 2026 Aleksei Balan
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package ab.ex;
+import java.awt.image.BufferedImage;
+import java.awt.image.DataBuffer;
+
+public class Fade {
+  static final double W_MAX = 0xfF / 255.0; // 0xCF / 255.0;
+
+  @Deprecated
+  public static double whiteout(double c, double time) {
+    c = c > time * 1.15 ? c : 0;
+    c = c * (1 - time) + W_MAX * time;
+    return Math.max(c, time);
+  }
+  @Deprecated
+  static int whiteout(int color, double time) {
+    for (int i = 0; i < 3; i++) {
+      double c = (color >> i * 8 & 0xFF) / 255.0;
+      c = whiteout(c, time);
+      color = color & ~(0xFF << i * 8) | (int) (c * 255) << i * 8;
+    }
+    return color;
+  }
+  public static void whiteout(BufferedImage image, double time) {
+    int white = (int) (time * 255);
+    DataBuffer buffer = image.getRaster().getDataBuffer();
+    int size = buffer.getSize();
+    for (int i = 0; i < size; i++) {
+      int c = buffer.getElem(i);
+      if ((c & 0xFF) < white) c = c & ~0xFF | white;
+      if ((c >> 8 & 0xFF) < white) c = c & ~0xFF00 | white << 8;
+      if ((c >> 16 & 0xFF) < white) c = c & ~0xFF0000 | white << 16;
+      buffer.setElem(i, c);
+    }
+  }
+  public static void blackout(BufferedImage image, double time) {
+    int b = Math.max(0, (int) (time * 255));
+    DataBuffer buffer = image.getRaster().getDataBuffer();
+    int size = buffer.getSize();
+    for (int i = 0; i < size; i++) {
+      int c = buffer.getElem(i);
+      int cr = c >> 16 & 0xFF;
+      int cg = c >> 8 & 0xFF;
+      int cb = c & 0xFF;
+      c = c & 0xFF000000 | Math.max(0, cr - b) << 16 | Math.max(0, cg - b) << 8 | Math.max(0, cb - b);
+      buffer.setElem(i, c);
+    }
+  }
+
+}
