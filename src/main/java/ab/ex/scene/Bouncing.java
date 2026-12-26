@@ -45,7 +45,8 @@ public class Bouncing implements Scene {
   int[][] motion;
   Caption caption;
   Graphics graphics;
-  BufferedImage image;
+  BufferedImage background;
+  State state;
 
   @Override
   public void run(int timecode, long nano) {
@@ -57,13 +58,13 @@ public class Bouncing implements Scene {
         .translation(m[A.DX.ordinal()], m[A.DY.ordinal()], m[A.DZ.ordinal()]);
     light.translation(m[A.LX.ordinal()], m[A.LY.ordinal()], m[A.DZ.ordinal()] - 2 * m[A.LZ.ordinal()]); // Z is wrong
     engine3d.update();
+    state.fillback(background);
     caption.update(timecode >> 2);
-    caption.drawImage(image);
+    caption.drawImage(state.screenImage);
   }
 
   @Override
   public void open(State state, byte[] motion) {
-    image = state.screenImage;
     ByteBuffer buffer = ByteBuffer.wrap(motion);
     List<int[]> list = new ArrayList<>();
     while (buffer.hasRemaining()) {
@@ -84,15 +85,12 @@ public class Bouncing implements Scene {
       list.add(i);
     }
     this.motion = list.toArray(new int[0][]);
+
+    this.state = state;
     engine3d = state.engine3d;
     Obj duckObj = state.gvo("duck1", false);
-    BufferedImage background = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB);
-    state.fill(state.image("duckback"), background);
-    engine3d
-        .setFarClip(0x80000)
-        .setFocalLength(62)
-        .setAmbient(0xFF4f4f4f)
-        .background(background);
+    background = state.image("duckback");
+    engine3d.setAmbient(0xFF4f4f4f);
 
     duck = new UnityShape(engine3d, duckObj);
     duck.shape.setColor(0xFF7F7F00).setSpecular(0xFFFFFF55, 80);

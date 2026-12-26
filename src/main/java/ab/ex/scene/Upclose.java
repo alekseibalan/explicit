@@ -17,7 +17,11 @@
 
 package ab.ex.scene;
 
+import java.awt.AlphaComposite;
+import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBuffer;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,21 +33,29 @@ import ab.ex.State;
 import ab.ex.UnityShape;
 import ab.nbsnk.Engine3d;
 
-// TODO: purple filter, motion blur
 public class Upclose implements Scene {
+
+  private static final AlphaComposite MOTION_BLUR = AlphaComposite.SrcOver.derive(0.8f); // 0.8=demo 0.9=heavy 0.95=sick
+  private static final AlphaComposite TRAIL_FADE_BLUR = AlphaComposite.SrcOver.derive(0.05f); // 0.05=heavy 0.014=sick
 
   enum A {TIMECODE, A1, A2, A3, X, Y, Z, LX, LY, LZ}
 
   BufferedImage screen;
-  BufferedImage background;
+  BufferedImage background; // art
   boolean setBackground;
   int[][] motion;
   Engine3d engine3d;
   UnityShape cube;
+  UnityShape brightCube;
   Engine3d.Light light;
   BufferedImage[] video;
   int frame;
   int lastTimecode = -1;
+  int lastTimecode2 = -1;
+  State state;
+  BufferedImage blur;
+  BufferedImage shade;
+  BufferedImage mask;
 
   @Override
   public void run(int timecode, long nano) {
@@ -60,18 +72,55 @@ public class Upclose implements Scene {
     // 3d
     while (frame < motion.length - 1 && timecode >= motion[frame + 1][A.TIMECODE.ordinal()]) frame++;
     int[] m = motion[frame];
-    cube.rotation(m[A.A1.ordinal()], m[A.A2.ordinal()], m[A.A3.ordinal()])
-        .translation(m[A.X.ordinal()], m[A.Y.ordinal()], m[A.Z.ordinal()]);
+    for (UnityShape shape : new UnityShape[]{cube, brightCube})
+      shape.rotation(m[A.A1.ordinal()], m[A.A2.ordinal()], m[A.A3.ordinal()])
+          .translation(m[A.X.ordinal()], m[A.Y.ordinal()], m[A.Z.ordinal()]);
     light.translation(m[A.LX.ordinal()], m[A.LY.ordinal()], m[A.LZ.ordinal()]);
     int t2 = timecode >> 2;
-    if (lastTimecode != t2) {
-      if (lastTimecode < 0x100 && t2 >= 0x100) engine3d.background(background);
-      lastTimecode = t2;
+    if (lastTimecode2 != t2) {
+      lastTimecode2 = t2;
       BufferedImage texture = new BufferedImage(120, 100, BufferedImage.TYPE_INT_ARGB);
       texture.createGraphics().drawImage(video[t2 & 0x3F | 0x40], (texture.getWidth() - 160) / 2, 0, null);
       cube.shape.setDiffuseMap(texture);
     }
-    engine3d.update();
+    if (lastTimecode != timecode) {
+      lastTimecode = timecode;
+
+      // draw mask
+      cube.shape.setVisible(false);
+      brightCube.shape.setVisible(true);
+      engine3d.update();
+      Graphics2D maskGraphics = mask.createGraphics();
+      maskGraphics.setComposite(TRAIL_FADE_BLUR);
+      maskGraphics.drawImage(shade, 0, 0, null);
+      state.fillback(mask);
+      maskGraphics.setComposite(AlphaComposite.SrcOver);
+      maskGraphics.drawImage(state.screenImage, 0, 0, null);
+
+      // draw blur
+      brightCube.shape.setVisible(false);
+      cube.shape.setVisible(true);
+      engine3d.update();
+      state.fillback(blur);
+      Graphics2D screenGraphics = state.screenImage.createGraphics();
+      screenGraphics.setComposite(MOTION_BLUR);
+      screenGraphics.drawImage(blur, 0, 0, null);
+      Graphics2D blurGraphics = blur.createGraphics();
+      blurGraphics.drawImage(state.screenImage, 0, 0, null);
+      blurGraphics.setComposite(TRAIL_FADE_BLUR);
+      blurGraphics.drawImage(shade, 0, 0, null);
+
+      // mix screen with background by mask
+      DataBuffer screenBuffer = state.screenImage.getRaster().getDataBuffer();
+      DataBuffer maskBuffer = mask.getRaster().getDataBuffer();
+      for (int i = 0; i < screenBuffer.getSize(); i++) {
+        int alpha = Math.min(Math.max(0, (int) ((maskBuffer.getElem(i) & 0xFF) * 1.1 - 13)), 255);
+        screenBuffer.setElem(i, screenBuffer.getElem(i) & 0xFFFFFF | alpha << 24);
+      }
+      screenGraphics.setComposite(AlphaComposite.DstOver);
+      screenGraphics.drawImage(timecode < 0x400 ? shade : background, 0, 0, null);
+      // state.screenImage.getGraphics().drawImage(mask, 0, 0, null); // debug mask
+    }
   }
 
   @Override
@@ -96,14 +145,23 @@ public class Upclose implements Scene {
     this.motion = list.toArray(new int[0][]);
 
     // 3D objects
+    this.state = state;
     screen = state.screenImage;
     engine3d = state.engine3d;
-    engine3d.setFarClip(0x80000).setFocalLength(62).setAmbient(0xFFCCCCCC)
-        .background(new BufferedImage(screen.getWidth(), screen.getHeight(), BufferedImage.TYPE_INT_RGB));
+    engine3d.setAmbient(-1);
     cube = new UnityShape(engine3d, state.gvo("cube", true));
-    cube.shape.setColor(0xFFFFCCFF);
-    light = engine3d.light().setColor(0xFFCCCCCC);
+    cube.shape.setColor(0xFFAA88AA);
+    brightCube = new UnityShape(engine3d, state.gvo("cube", true));
+    brightCube.shape.setColor(0xFFFFFFFF);
+    light = engine3d.light().setColor(-1);
 
+    Graphics2D graphics;
+    mask = new BufferedImage(screen.getWidth(), screen.getHeight(), BufferedImage.TYPE_INT_RGB); // TYPE_BYTE_GRAY
+    blur = new BufferedImage(screen.getWidth(), screen.getHeight(), BufferedImage.TYPE_INT_RGB);
+    graphics = blur.createGraphics();
+    graphics.setBackground(new Color(0xFF202020));
+    graphics.clearRect(0, 0, screen.getWidth(), screen.getHeight());
+    shade = new BufferedImage(screen.getWidth(), screen.getHeight(), BufferedImage.TYPE_INT_RGB);
     // zombie art
     background = new BufferedImage(screen.getWidth(), screen.getHeight(), BufferedImage.TYPE_INT_RGB);
     BufferedImage image = state.image("horrorg");

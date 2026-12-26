@@ -17,7 +17,9 @@
 
 package ab.ex;
 
+import java.awt.AlphaComposite;
 import java.awt.Dimension;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -39,7 +41,7 @@ import ab.nbsnk.Obj;
 
 public class State implements AutoCloseable {
 
-  public BufferedImage screenImage = new BufferedImage(640, 360, BufferedImage.TYPE_INT_RGB);
+  public BufferedImage screenImage = new BufferedImage(640, 360, BufferedImage.TYPE_INT_ARGB);
   public Engine3d engine3d = new EngineFx();
 
   Map<String, byte[]> data = new LinkedHashMap<>();
@@ -99,7 +101,7 @@ public class State implements AutoCloseable {
    * Opens the devices.
    */
   public State open() {
-    engine3d.open(screenImage);
+    engine3d.open(screenImage).setFarClip(0x80000).setFocalLength(62).background(0);
     return this;
   }
 
@@ -114,10 +116,16 @@ public class State implements AutoCloseable {
     d.createGraphics().drawImage(s, (d.getWidth() - w) / 2, (d.getHeight() - h) / 2, w, h, null);
   }
 
-  public void fill(BufferedImage s, BufferedImage d) {
+  /**
+   * Draws a background for the transparent engine3d result.
+   */
+  public void fillback(BufferedImage s) {
+    BufferedImage d = screenImage;
     int w = Math.max(s.getWidth() * d.getHeight() / s.getHeight(), d.getWidth());
     int h = Math.max(s.getHeight() * d.getWidth() / s.getWidth(), d.getHeight());
-    d.createGraphics().drawImage(s, (d.getWidth() - w) / 2, (d.getHeight() - h) / 2, w, h, null);
+    Graphics2D graphics = d.createGraphics();
+    graphics.setComposite(AlphaComposite.DstOver);
+    graphics.drawImage(s, (d.getWidth() - w) / 2, (d.getHeight() - h) / 2, w, h, null);
   }
 
   @Deprecated
