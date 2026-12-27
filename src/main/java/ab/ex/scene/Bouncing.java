@@ -103,6 +103,9 @@ public class Bouncing implements Scene {
 
   @Override
   public void close() {
+    duck.close();
+    shadow.close();
+    light.connect(null);
   }
 
   @Override
@@ -174,13 +177,13 @@ public class Bouncing implements Scene {
       int ly = ci[l1y];
       int lz = ci[l1z];
       if (i == 0 && lx == 0 && ly == 0 && lz == 0) { // fix the missing light of the first frame
-        lx = csv.i[i + 2][l1x];
+        lx = csv.i[i + 2][l1x]; // FIXME
         ly = csv.i[i + 2][l1y];
         lz = csv.i[i + 2][l1z];
       }
       assert lx != 0 || ly != 0 || lz != 0;
       String[] timecode = cs[csv.id("timecode")].split(":");
-      if (timeCodeStart < 0) timeCodeStart = Integer.parseInt(timecode[0], 16);
+      if (timeCodeStart < 0) timeCodeStart = Integer.parseInt(timecode[0], 16); // FIXME
       stream.writeShort(Integer.parseInt(timecode[0], 16) - timeCodeStart << 8 |
           Integer.parseInt(timecode[1], 16) << 2 | Integer.parseInt(timecode[2]));
       stream.writeShort(ci[a1], ci[a2], ci[a3]);

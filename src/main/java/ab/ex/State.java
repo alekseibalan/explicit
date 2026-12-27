@@ -141,6 +141,14 @@ public class State implements AutoCloseable {
     return data.get(file);
   }
 
+  public int[] pal(String file) {
+    return Fnt.sixBit(data.get(file));
+  }
+
+  public Fnt fnt(String file, int[] pal, String chars) {
+    return new Fnt(pal, data.get(file), chars);
+  }
+
   public Obj gvo(String file, boolean flatNormal) {
     Obj obj = Gvo.loadGvo(data.get(file), flatNormal);
     if (obj.normal != null) Obj.normalizeNormal(obj);

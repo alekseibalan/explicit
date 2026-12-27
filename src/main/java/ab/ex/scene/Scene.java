@@ -41,6 +41,7 @@ public interface Scene extends AutoCloseable {
   /**
    * Filters the input csv, makes assertions, outputs the payload
    * for the later consumption by open(). Assertions enabled, speed is not important.
+   * The data must not be adjusted, if it has to be, it can be made in the open() method.
    * @param csv source raw csv with motion capture
    * @return byte array of useful data or null
    */

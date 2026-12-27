@@ -150,7 +150,7 @@ public class Upclose implements Scene {
     engine3d = state.engine3d;
     engine3d.setAmbient(-1);
     cube = new UnityShape(engine3d, state.gvo("cube", true));
-    cube.shape.setColor(0xFFAA88AA);
+    cube.shape.setColor(0xFFCC99CC);
     brightCube = new UnityShape(engine3d, state.gvo("cube", true));
     brightCube.shape.setColor(0xFFFFFFFF);
     light = engine3d.light().setColor(-1);
@@ -172,6 +172,9 @@ public class Upclose implements Scene {
 
   @Override
   public void close() {
+    cube.close();
+    brightCube.close();
+    light.connect(null);
   }
 
   @Override
@@ -210,14 +213,14 @@ public class Upclose implements Scene {
       assert ci[csv.id("a2")] >= 0 && ci[csv.id("a2")] < 1024;
       assert ci[csv.id("a3")] >= 0 && ci[csv.id("a3")] < 1024;
       String[] timecode = cs[csv.id("timecode")].split(":");
-      if (timeCodeStart < 0) timeCodeStart = Integer.parseInt(timecode[0], 16);
+      if (timeCodeStart < 0) timeCodeStart = Integer.parseInt(timecode[0], 16); // FIXME
       int tcShort = Integer.parseInt(timecode[0], 16) - timeCodeStart << 8 |
           Integer.parseInt(timecode[1], 16) << 2 | Integer.parseInt(timecode[2]);
       stream.writeShort(tcShort);
       stream.writeShort(ci[a1], ci[a2], ci[a3]);
       stream.writeShort(ci[x], ci[y], -ci[z]);
       stream.writeShort(ci[l1x], ci[l1y], -ci[l1z]);
-      if (i == csv.size - 1) stream.writeShort(tcShort + 1, ci[a1], ci[a2], ci[a3],
+      if (i == csv.size - 1) stream.writeShort(tcShort + 1, ci[a1], ci[a2], ci[a3], // FIXME
           ci[x] - 100, ci[y], -ci[z], ci[l1x], ci[l1y], -ci[l1z]);
     }
     return stream.toByteArray();

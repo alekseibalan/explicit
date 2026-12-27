@@ -20,7 +20,7 @@ package ab.ex;
 import ab.nbsnk.Engine3d;
 import ab.nbsnk.Obj;
 
-public class UnityShape {
+public class UnityShape implements AutoCloseable {
   public final Engine3d.Shape shape;
   private final Engine3d.Group link;
   final Engine3d.Group node;
@@ -30,6 +30,11 @@ public class UnityShape {
     shape.connect(link);
     node = engine3d.group();
     link.connect(node);
+  }
+  @Override
+  public void close() {
+    shape.connect(null);
+    node.connect(null);
   }
   public UnityShape translation(double x, double y, double z) {
     shape.translation(0, 0, 0);
