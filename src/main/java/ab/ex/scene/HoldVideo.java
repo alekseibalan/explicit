@@ -24,6 +24,7 @@ import java.awt.image.BufferedImage;
 import java.awt.image.DataBuffer;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import ab.ex.Caption;
@@ -37,7 +38,7 @@ public class HoldVideo implements Scene {
 
   private static final int[] SCENE_ORDER = new int[]{1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-  enum A {TIMECODE, OID, A1, A2, A3, X, Y, Z, LX, LY, LZ}
+  enum A {TIMECODE, ID, A1, A2, A3, X, Y, Z, LX, LY, LZ}
 
   State state;
   Dimension screenSize;
@@ -56,7 +57,7 @@ public class HoldVideo implements Scene {
 
     // move objects
     while (true) {
-      objPos[motion[frame][A.OID.ordinal()]] = motion[frame];
+      objPos[motion[frame][A.ID.ordinal()]] = motion[frame];
       if (frame >= motion.length - 1 || timecode < motion[frame + 1][A.TIMECODE.ordinal()]) break;
       frame++;
     }
@@ -95,8 +96,8 @@ public class HoldVideo implements Scene {
       int[] m = objPos[objId];
       if (m == null || m[A.TIMECODE.ordinal()] + 4 <= timecode) continue; // one row late
       cubes[objId].rotation(m[A.A1.ordinal()], m[A.A2.ordinal()], m[A.A3.ordinal()])
-          .translation(m[A.X.ordinal()], m[A.Y.ordinal()], m[A.Z.ordinal()]);
-      light.translation(m[A.LX.ordinal()], m[A.LY.ordinal()], m[A.LZ.ordinal()]);
+          .translation(m[A.X.ordinal()], m[A.Y.ordinal()], -m[A.Z.ordinal()]);
+      light.translation(m[A.LX.ordinal()], m[A.LY.ordinal()], -m[A.LZ.ordinal()]);
       screen.getGraphics().drawImage(state.screenImage, 0, 0, null);
       state.engine3d.update();
       state.fillback(screen);
@@ -113,11 +114,11 @@ public class HoldVideo implements Scene {
     int timeCodeStart = -1;
     while (buffer.hasRemaining()) {
       int[] i = new int[A.values().length];
-      short timecode = buffer.getShort();
+      int timecode = buffer.getShort();
       if (timeCodeStart < 0) timeCodeStart = (timecode & 0xFF00) - 0x300;
       i[A.TIMECODE.ordinal()] = timecode - timeCodeStart;
-      short objId = buffer.getShort();
-      i[A.OID.ordinal()] = objId >> 12;
+      int objId = buffer.getShort();
+      i[A.ID.ordinal()] = objId >> 12;
       i[A.A1.ordinal()] = objId & 0xFFF;
       i[A.A2.ordinal()] = buffer.getShort();
       i[A.A3.ordinal()] = buffer.getShort();
@@ -129,6 +130,9 @@ public class HoldVideo implements Scene {
       i[A.LZ.ordinal()] = buffer.getShort();
       list.add(i);
     }
+    int[] firstFrame = Arrays.copyOf(list.get(0), A.values().length);
+    firstFrame[A.X.ordinal()] -= 100;
+    list.add(0, firstFrame);
     this.motion = list.toArray(new int[0][]);
 
     // 3D objects
@@ -187,8 +191,8 @@ public class HoldVideo implements Scene {
         default: assert false;
       }
       stream.writeShort(ci[a1] | objId << 12, ci[a2], ci[a3]);
-      stream.writeShort(ci[x], ci[y], -ci[z]);
-      stream.writeShort(ci[l1x], ci[l1y], -ci[l1z]);
+      stream.writeShort(ci[x], ci[y], ci[z]);
+      stream.writeShort(ci[l1x], ci[l1y], ci[l1z]);
     }
     return stream.toByteArray();
   }

@@ -24,6 +24,7 @@ import java.awt.image.BufferedImage;
 import java.awt.image.DataBuffer;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import ab.ex.ExCsv;
@@ -74,8 +75,8 @@ public class Upclose implements Scene {
     int[] m = motion[frame];
     for (UnityShape shape : new UnityShape[]{cube, brightCube})
       shape.rotation(m[A.A1.ordinal()], m[A.A2.ordinal()], m[A.A3.ordinal()])
-          .translation(m[A.X.ordinal()], m[A.Y.ordinal()], m[A.Z.ordinal()]);
-    light.translation(m[A.LX.ordinal()], m[A.LY.ordinal()], m[A.LZ.ordinal()]);
+          .translation(m[A.X.ordinal()], m[A.Y.ordinal()], -m[A.Z.ordinal()]);
+    light.translation(m[A.LX.ordinal()], m[A.LY.ordinal()], -m[A.LZ.ordinal()]);
     int t2 = timecode >> 2;
     if (lastTimecode2 != t2) {
       lastTimecode2 = t2;
@@ -128,9 +129,12 @@ public class Upclose implements Scene {
     // motion
     ByteBuffer buffer = ByteBuffer.wrap(motion);
     List<int[]> list = new ArrayList<>();
+    int timeCodeStart = -1;
     while (buffer.hasRemaining()) {
       int[] i = new int[A.values().length];
-      i[A.TIMECODE.ordinal()] = buffer.getShort();
+      int timecode = buffer.getShort();
+      if (timeCodeStart < 0) timeCodeStart = timecode & 0xFF00;
+      i[A.TIMECODE.ordinal()] = timecode - timeCodeStart;
       i[A.A1.ordinal()] = buffer.getShort();
       i[A.A2.ordinal()] = buffer.getShort();
       i[A.A3.ordinal()] = buffer.getShort();
@@ -142,6 +146,9 @@ public class Upclose implements Scene {
       i[A.LZ.ordinal()] = buffer.getShort();
       list.add(i);
     }
+    int[] lastFrame = Arrays.copyOf(list.get(list.size() - 1), A.values().length);
+    lastFrame[A.X.ordinal()] -= 100;
+    list.add(lastFrame);
     this.motion = list.toArray(new int[0][]);
 
     // 3D objects
@@ -179,6 +186,7 @@ public class Upclose implements Scene {
 
   @Override
   public byte[] validate(ExCsv csv) {
+    // zero camera, light
     int x = csv.id("x");
     int y = csv.id("y");
     int z = csv.id("z");
@@ -195,7 +203,6 @@ public class Upclose implements Scene {
       lights.add(csv.id("l" + i + "z"));
     }
     OutStream stream = new OutStream();
-    int timeCodeStart = -1;
     for (int i = 0; i < csv.size; i++) {
       int[] ci = csv.i[i];
       String[] cs = csv.s[i];
@@ -213,15 +220,12 @@ public class Upclose implements Scene {
       assert ci[csv.id("a2")] >= 0 && ci[csv.id("a2")] < 1024;
       assert ci[csv.id("a3")] >= 0 && ci[csv.id("a3")] < 1024;
       String[] timecode = cs[csv.id("timecode")].split(":");
-      if (timeCodeStart < 0) timeCodeStart = Integer.parseInt(timecode[0], 16); // FIXME
-      int tcShort = Integer.parseInt(timecode[0], 16) - timeCodeStart << 8 |
+      int tcShort = Integer.parseInt(timecode[0], 16) << 8 |
           Integer.parseInt(timecode[1], 16) << 2 | Integer.parseInt(timecode[2]);
       stream.writeShort(tcShort);
       stream.writeShort(ci[a1], ci[a2], ci[a3]);
-      stream.writeShort(ci[x], ci[y], -ci[z]);
-      stream.writeShort(ci[l1x], ci[l1y], -ci[l1z]);
-      if (i == csv.size - 1) stream.writeShort(tcShort + 1, ci[a1], ci[a2], ci[a3], // FIXME
-          ci[x] - 100, ci[y], -ci[z], ci[l1x], ci[l1y], -ci[l1z]);
+      stream.writeShort(ci[x], ci[y], ci[z]);
+      stream.writeShort(ci[l1x], ci[l1y], ci[l1z]);
     }
     return stream.toByteArray();
   }

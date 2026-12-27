@@ -33,8 +33,8 @@ public class UnityShape implements AutoCloseable {
   }
   @Override
   public void close() {
-    shape.connect(null);
-    node.connect(null);
+    // shape.connect(null);
+    node.connect(null); // node should be enough
   }
   public UnityShape translation(double x, double y, double z) {
     shape.translation(0, 0, 0);
