@@ -48,7 +48,7 @@ public class HoldVideo implements Scene {
   int[][] objPos = new int[3][];
   Engine3d.Light light;
   UnityShape[] cubes = new UnityShape[3];
-  int frame;
+  int frame = -1;
   int timecode2 = -1;
   Caption caption;
 
@@ -57,7 +57,7 @@ public class HoldVideo implements Scene {
 
     // move objects
     while (true) {
-      objPos[motion[frame][A.ID.ordinal()]] = motion[frame];
+      if (frame >= 0) objPos[motion[frame][A.ID.ordinal()]] = motion[frame];
       if (frame >= motion.length - 1 || timecode < motion[frame + 1][A.TIMECODE.ordinal()]) break;
       frame++;
     }
@@ -130,9 +130,6 @@ public class HoldVideo implements Scene {
       i[A.LZ.ordinal()] = buffer.getShort();
       list.add(i);
     }
-    int[] firstFrame = Arrays.copyOf(list.get(0), A.values().length);
-    firstFrame[A.X.ordinal()] -= 100;
-    list.add(0, firstFrame);
     this.motion = list.toArray(new int[0][]);
 
     // 3D objects
@@ -159,16 +156,6 @@ public class HoldVideo implements Scene {
   @Override
   public byte[] validate(ExCsv csv) {
     // three cubes, one independent light source for each, zero camera
-    int x = csv.id("x");
-    int y = csv.id("y");
-    int z = csv.id("z");
-    int a1 = csv.id("a1");
-    int a2 = csv.id("a2");
-    int a3 = csv.id("a3");
-    int l1x = csv.id("l1x");
-    int l1y = csv.id("l1y");
-    int l1z = csv.id("l1z");
-    // manually asserted: zero camera and lights
     OutStream stream = new OutStream();
     for (int i = 0; i < csv.size; i++) {
       int[] ci = csv.i[i];
@@ -178,6 +165,7 @@ public class HoldVideo implements Scene {
       assert ci[csv.id("a1")] >= 0 && ci[csv.id("a1")] < 1024;
       assert ci[csv.id("a2")] >= 0 && ci[csv.id("a2")] < 1024;
       assert ci[csv.id("a3")] >= 0 && ci[csv.id("a3")] < 1024;
+      // manually asserted: zero camera and lights
       String[] timecode = cs[csv.id("timecode")].split(":");
       int tcShort = Integer.parseInt(timecode[0], 16) << 8 |
           Integer.parseInt(timecode[1], 16) << 2 | Integer.parseInt(timecode[2]);
@@ -190,9 +178,9 @@ public class HoldVideo implements Scene {
         case "02A7:75E2": break;
         default: assert false;
       }
-      stream.writeShort(ci[a1] | objId << 12, ci[a2], ci[a3]);
-      stream.writeShort(ci[x], ci[y], ci[z]);
-      stream.writeShort(ci[l1x], ci[l1y], ci[l1z]);
+      stream.writeShort(ci[csv.id("a1")] | objId << 12, ci[csv.id("a2")], ci[csv.id("a3")]);
+      stream.writeShort(ci[csv.id("x")], ci[csv.id("y")], ci[csv.id("z")]);
+      stream.writeShort(ci[csv.id("l1x")], ci[csv.id("l1y")], ci[csv.id("l1z")]);
     }
     return stream.toByteArray();
   }

@@ -130,18 +130,6 @@ public class Bouncing implements Scene {
     boolean assertsEnabled = false;
     assert assertsEnabled = true;
     if (!assertsEnabled) throw new AssertionError("java -ea");
-    int x = csv.id("x");
-    int y = csv.id("y");
-    int z = csv.id("z");
-    int a1 = csv.id("a1");
-    int a2 = csv.id("a2");
-    int a3 = csv.id("a3");
-    int l1x = csv.id("l1x");
-    int l1y = csv.id("l1y");
-    int l1z = csv.id("l1z");
-    int mx = csv.id("mx");
-    int my = csv.id("my");
-    int mz = csv.id("mz");
     List<Integer> lights = new ArrayList<>();
     for (int i = 2; i <= 8; i++) {
       lights.add(csv.id("l" + i + "x"));
@@ -175,9 +163,9 @@ public class Bouncing implements Scene {
 
           assert "0207:0A0C".equals(cs1[csv.id("caller")]);
           // assert cs1[csv.id("timecode")].equals(cs[csv.id("timecode")]);
-          assert ci1[a1] == ci[a1];
-          assert ci1[a2] == ci[a2];
-          assert ci1[a3] == ci[a3];
+          assert ci1[csv.id("a1")] == ci[csv.id("a1")];
+          assert ci1[csv.id("a2")] == ci[csv.id("a2")];
+          assert ci1[csv.id("a3")] == ci[csv.id("a3")];
           // assert ci1[x] == ci[x];
           // assert ci1[y] == ci[y];
           // assert ci1[z] == ci[z];
@@ -193,10 +181,10 @@ public class Bouncing implements Scene {
       String[] timecode = cs[csv.id("timecode")].split(":");
       stream.writeShort(Integer.parseInt(timecode[0], 16) << 8 |
           Integer.parseInt(timecode[1], 16) << 2 | Integer.parseInt(timecode[2]));
-      stream.writeShort(ci[a1], ci[a2], ci[a3]);
-      stream.writeShort(ci1[x], ci1[y], ci1[z]);
-      stream.writeShort(ci1[mx], ci1[my], ci1[mz]);
-      stream.writeShort(ci[l1x], ci[l1y], ci[l1z]);
+      stream.writeShort(ci[csv.id("a1")], ci[csv.id("a2")], ci[csv.id("a3")]);
+      stream.writeShort(ci[csv.id("x")], ci[csv.id("y")], ci[csv.id("z")]);
+      stream.writeShort(ci1[csv.id("mx")], ci1[csv.id("my")], ci1[csv.id("mz")]);
+      stream.writeShort(ci[csv.id("l1x")], ci[csv.id("l1y")], ci[csv.id("l1z")]);
     }
     return stream.toByteArray();
   }

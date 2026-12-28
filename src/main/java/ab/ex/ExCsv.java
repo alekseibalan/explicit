@@ -35,10 +35,13 @@ public class ExCsv {
   public final int[][] i;
   public final int size;
   public ExCsv() {
+    this("exc.csv");
+  }
+  public ExCsv(String filename) {
     byte[] csvBytes;
     try {
       // FIXME: replace with exc.csv.gz resource
-      csvBytes = Files.readAllBytes(Paths.get("exc.csv"));
+      csvBytes = Files.readAllBytes(Paths.get(filename));
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }

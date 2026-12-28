@@ -163,16 +163,6 @@ public class FlyingCubes implements Scene {
   @Override
   public byte[] validate(ExCsv csv) {
     // forty cubes, light source for each, zero camera with z=3400
-    int x = csv.id("x");
-    int y = csv.id("y");
-    int z = csv.id("z");
-    int a1 = csv.id("a1");
-    int a2 = csv.id("a2");
-    int a3 = csv.id("a3");
-    int l1x = csv.id("l1x");
-    int l1y = csv.id("l1y");
-    int l1z = csv.id("l1z");
-    // manually asserted: zero camera and lights
     OutStream stream = new OutStream();
     List<String> objIds1 = new ArrayList<>();
     Set<String> objIds2 = new HashSet<>();
@@ -201,15 +191,16 @@ public class FlyingCubes implements Scene {
       assert ci[csv.id("mx")] == 0;
       assert ci[csv.id("my")] == 0;
       assert ci[csv.id("mz")] == CAMERA_Z;
+      // manually asserted: zero camera and lights
       String[] timecode = cs[csv.id("timecode")].split(":");
       int tcShort = Integer.parseInt(timecode[0], 16) << 8 |
           Integer.parseInt(timecode[1], 16) << 2 | Integer.parseInt(timecode[2]);
       assert tcShort >= 0x4400 && tcShort < 0x4600;
       stream.writeShort(tcShort);
       stream.writeByte(objIds.get(cs[csv.id("obj")]));
-      stream.writeShort(ci[a1], ci[a2], ci[a3]);
-      stream.writeShort(ci[x], ci[y], ci[z]);
-      stream.writeShort(ci[l1x], ci[l1y], ci[l1z]);
+      stream.writeShort(ci[csv.id("a1")], ci[csv.id("a2")], ci[csv.id("a3")]);
+      stream.writeShort(ci[csv.id("x")], ci[csv.id("y")], ci[csv.id("z")]);
+      stream.writeShort(ci[csv.id("l1x")], ci[csv.id("l1y")], ci[csv.id("l1z")]);
     }
     return stream.toByteArray();
   }

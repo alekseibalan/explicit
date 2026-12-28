@@ -187,15 +187,6 @@ public class Upclose implements Scene {
   @Override
   public byte[] validate(ExCsv csv) {
     // zero camera, light
-    int x = csv.id("x");
-    int y = csv.id("y");
-    int z = csv.id("z");
-    int a1 = csv.id("a1");
-    int a2 = csv.id("a2");
-    int a3 = csv.id("a3");
-    int l1x = csv.id("l1x");
-    int l1y = csv.id("l1y");
-    int l1z = csv.id("l1z");
     List<Integer> lights = new ArrayList<>();
     for (int i = 2; i <= 8; i++) {
       lights.add(csv.id("l" + i + "x"));
@@ -223,9 +214,9 @@ public class Upclose implements Scene {
       int tcShort = Integer.parseInt(timecode[0], 16) << 8 |
           Integer.parseInt(timecode[1], 16) << 2 | Integer.parseInt(timecode[2]);
       stream.writeShort(tcShort);
-      stream.writeShort(ci[a1], ci[a2], ci[a3]);
-      stream.writeShort(ci[x], ci[y], ci[z]);
-      stream.writeShort(ci[l1x], ci[l1y], ci[l1z]);
+      stream.writeShort(ci[csv.id("a1")], ci[csv.id("a2")], ci[csv.id("a3")]);
+      stream.writeShort(ci[csv.id("x")], ci[csv.id("y")], ci[csv.id("z")]);
+      stream.writeShort(ci[csv.id("l1x")], ci[csv.id("l1y")], ci[csv.id("l1z")]);
     }
     return stream.toByteArray();
   }
