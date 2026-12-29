@@ -61,11 +61,14 @@ public class Fnt {
     int h1 = fnt[f++] & 0xFF;
     int w1 = fnt[f++];
     r.x -= w1;
+    int size = buffer.getSize();
     if (visible) {
       for (int y = 0; y < h; y++) {
+        int iy = (y + r.y + h1) * width + r.x;
+        if (iy >= size) break;
         for (int x = 0; x < w; x++) {
           int color = fnt[f++] & 0xFF;
-          if (color > 0) buffer.setElem((y + r.y + h1) * width + r.x + x, pal[color]);
+          if (color > 0) buffer.setElem(iy + x, pal[color]);
         }
       }
     }

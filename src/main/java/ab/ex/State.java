@@ -128,11 +128,13 @@ public class State implements AutoCloseable {
     graphics.drawImage(s, (d.getWidth() - w) / 2, (d.getHeight() - h) / 2, w, h, null);
   }
 
-  @Deprecated
-  public BufferedImage rgb(int w, int h, BufferedImage image) {
-    if (w == 0 && h == 0) { w = image.getWidth(); h = image.getHeight(); }
-    BufferedImage rgb = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-    rgb.createGraphics().drawImage(image, 0, 0, w, h, null);
+  public BufferedImage diffuseMap(String file) {
+    return diffuseMap(image(file));
+  }
+
+  public BufferedImage diffuseMap(BufferedImage image) {
+    BufferedImage rgb = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_ARGB);
+    rgb.createGraphics().drawImage(image, 0, 0, null);
     return rgb;
   }
 

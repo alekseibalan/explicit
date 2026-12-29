@@ -109,7 +109,7 @@ public class Upclose implements Scene {
       Graphics2D blurGraphics = blur.createGraphics();
       blurGraphics.drawImage(state.screenImage, 0, 0, null);
       blurGraphics.setComposite(TRAIL_FADE_BLUR);
-      blurGraphics.drawImage(shade, 0, 0, null);
+      if (timecode < 0x5740 - 0x5300) blurGraphics.drawImage(shade, 0, 0, null);
 
       // mix screen with background by mask
       DataBuffer screenBuffer = state.screenImage.getRaster().getDataBuffer();
