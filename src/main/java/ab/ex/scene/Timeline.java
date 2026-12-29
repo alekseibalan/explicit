@@ -1,0 +1,159 @@
+/*
+ * Copyright (C) 2026 Aleksei Balan
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package ab.ex.scene;
+
+import java.awt.image.BufferedImage;
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.List;
+
+import ab.ex.Caption;
+import ab.ex.ExCsv;
+import ab.ex.OutStream;
+import ab.ex.State;
+import ab.ex.UnityShape;
+import ab.nbsnk.Engine3d;
+
+public class Timeline implements Scene {
+
+  enum A {TIMECODE, ID, A1, A2, A3, X, Y, Z, LX, LY, LZ}
+
+  int[][] motion;
+  int[][] objPos = new int[11][];
+  State state;
+  BufferedImage background;
+  BufferedImage screen;
+  Caption caption;
+  UnityShape[] objects = new UnityShape[11];
+  Engine3d.Light light;
+  int frame = -1;
+
+  @Override
+  public void run(int timecode, long nano) {
+    // move objects
+    while (true) {
+      if (frame >= 0) objPos[motion[frame][A.ID.ordinal()]] = motion[frame];
+      if (frame >= motion.length - 1 || timecode < motion[frame + 1][A.TIMECODE.ordinal()]) break;
+      frame++;
+    }
+    // draw objects
+    state.fit(background, state.screenImage);
+    for (int objId = 0; objId < objects.length; objId++) {
+      int[] m = objPos[objId];
+      if (m == null || m[A.TIMECODE.ordinal()] + 4 <= timecode) continue; // one row late
+      objects[objId].rotation(m[A.A1.ordinal()], m[A.A2.ordinal()], m[A.A3.ordinal()])
+          .translation(m[A.X.ordinal()], m[A.Y.ordinal()], -m[A.Z.ordinal()]);
+      light.translation(m[A.LX.ordinal()], m[A.LY.ordinal()], -m[A.LZ.ordinal()]);
+      screen.getGraphics().drawImage(state.screenImage, 0, 0, null);
+      state.engine3d.update();
+      state.fillback(screen);
+    }
+    caption.update(timecode >> 2);
+    caption.drawImage(state.screenImage);
+  }
+
+  @Override
+  public void open(State state, byte[] motion) {
+    // motion
+    ByteBuffer buffer = ByteBuffer.wrap(motion);
+    List<int[]> list = new ArrayList<>();
+    int timeCodeStart = -1;
+    while (buffer.hasRemaining()) {
+      int[] i = new int[A.values().length];
+      int timecode = buffer.getShort();
+      if (timeCodeStart < 0) timeCodeStart = timecode & 0xFF00;
+      i[A.TIMECODE.ordinal()] = timecode - timeCodeStart;
+      int objId = buffer.getShort();
+      i[A.ID.ordinal()] = objId >> 12 & 0x0F;
+      i[A.A1.ordinal()] = objId & 0xFFF;
+      i[A.A2.ordinal()] = buffer.getShort();
+      i[A.A3.ordinal()] = buffer.getShort();
+      i[A.X.ordinal()] = buffer.getShort();
+      i[A.Y.ordinal()] = buffer.getShort();
+      i[A.Z.ordinal()] = buffer.getShort();
+      i[A.LX.ordinal()] = buffer.getShort();
+      i[A.LY.ordinal()] = buffer.getShort();
+      i[A.LZ.ordinal()] = buffer.getShort();
+      list.add(i);
+    }
+    this.motion = list.toArray(new int[0][]);
+
+    screen = new BufferedImage(state.screenImage.getWidth(), state.screenImage.getHeight(), BufferedImage.TYPE_INT_RGB);
+    this.state = state;
+    background = state.image("timeback");
+    for (int i = 0; i < objects.length; i++) {
+      objects[i] = new UnityShape(state.engine3d, state.gvo("cube", true));
+    }
+    light = state.engine3d.light().setColor(-1);
+    caption = new Caption(state.font);
+    caption.text("History.", 4, 153).appears(0x40, 0xA0);
+  }
+
+  @Override
+  public void close() {
+    light.connect(null);
+    for (UnityShape o : objects) o.close();
+  }
+
+  @Override
+  public byte[] validate(ExCsv csv) {
+    // multiple objects, one light, zero camera
+    OutStream stream = new OutStream();
+    for (int csvLine = 0; csvLine < csv.size; csvLine++) {
+      int[] ci = csv.i[csvLine];
+      String[] cs = csv.s[csvLine];
+      String[] ts = cs[csv.id("timecode")].split(":");
+      int timecode = Integer.parseInt(ts[0], 16) << 8 | Integer.parseInt(ts[1], 16) << 2 | Integer.parseInt(ts[2]);
+      assert !"01F7:0882".equals(cs[csv.id("caller")]) ^ (timecode >= 0x1900 && timecode < 0x2F00);
+      if (!"01F7:0882".equals(cs[csv.id("caller")])) continue;
+      assert "02A7:7092".equals(cs[csv.id("view")]);
+      assert ci[csv.id("m1")] == 65536;
+      assert ci[csv.id("m2")] == 0 && ci[csv.id("m3")] == 0 && ci[csv.id("m4")] == 0;
+      assert ci[csv.id("m5")] == 65536;
+      assert ci[csv.id("m6")] == 0 && ci[csv.id("m7")] == 0 && ci[csv.id("m8")] == 0;
+      assert ci[csv.id("m9")] == 65536;
+      assert ci[csv.id("mx")] == 0 && ci[csv.id("my")] == 0 && ci[csv.id("mz")] == 0;
+      for (int i = 2; i <= 8; i++) {
+        assert ci[csv.id("l" + i + "x")] == 0;
+        assert ci[csv.id("l" + i + "y")] == 0;
+        assert ci[csv.id("l" + i + "z")] == 0;
+      }
+      int objId = 0;
+      switch (cs[csv.id("obj")]) {
+        case "02A7:7020": objId++;
+        case "02A7:6FAE": objId++;
+        case "02A7:6F3C": objId++;
+        case "02A7:6ECA": objId++;
+        case "02A7:6E58": objId++;
+        case "02A7:6DE6": objId++;
+        case "02A7:6D74": objId++;
+        case "02A7:6D02": objId++;
+        case "02A7:6C90": objId++;
+        case "02A7:6C1E": objId++;
+        case "02A7:6BAC": break;
+        default: assert false;
+      }
+      stream.writeShort(timecode);
+      stream.writeShort((short) (ci[csv.id("a1")] | objId << 12), ci[csv.id("a2")], ci[csv.id("a3")]);
+      stream.writeShort(ci[csv.id("x")], ci[csv.id("y")], ci[csv.id("z")]);
+      stream.writeShort(ci[csv.id("l1x")], ci[csv.id("l1y")], ci[csv.id("l1z")]);
+    }
+    return stream.toByteArray();
+  }
+
+}

@@ -29,6 +29,8 @@ import ab.ex.scene.FlyingCubes;
 import ab.ex.scene.HoldVideo;
 import ab.ex.scene.Phishies;
 import ab.ex.scene.Placeholder;
+import ab.ex.scene.Refraction;
+import ab.ex.scene.Timeline;
 import ab.ex.scene.Transparency;
 import ab.ex.scene.Upclose;
 import ab.jnc3.Screen;
@@ -57,8 +59,8 @@ public class ExplicitDemo implements Runnable {
       new Scene(0x0800, new Placeholder("AsmCode")),
       new Scene(0x0C00, new Bouncing()),
       new Scene(0x1000, new Empty()),
-      new Scene(0x1100, new Placeholder("Refraction")),
-      new Scene(0x1900, new Placeholder("Timeline")),
+      new Scene(0x1100, new Refraction()),
+      new Scene(0x1900, new Timeline()),
       new Scene(0x2F00, new Transparency()),
       new Scene(0x3500, new Phishies()),
       new Scene(0x4400, new FlyingCubes()),
@@ -79,7 +81,7 @@ public class ExplicitDemo implements Runnable {
     screen.image = new BufferedImage(screen.preferredSize.width, screen.preferredSize.height, BufferedImage.TYPE_INT_RGB);
     Squeaker3m player = new Squeaker3m(S3mContainer.fromBytes(state.raw("tekremix")));
     player.row = 0x0BC0 / 4;
-    player.row = 0x2EC0 / 4;
+    player.row = 0x1700 / 4;
     state.open();
     player.open();
 
