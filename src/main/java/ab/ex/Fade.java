@@ -16,6 +16,9 @@
  */
 
 package ab.ex;
+import java.awt.AlphaComposite;
+import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBuffer;
 
@@ -61,6 +64,14 @@ public class Fade {
       c = c & 0xFF000000 | Math.max(0, cr - b) << 16 | Math.max(0, cg - b) << 8 | Math.max(0, cb - b);
       buffer.setElem(i, c);
     }
+  }
+  // simple fadeout, time = [0, 1]
+  public static void fadeout(BufferedImage image, double time, int color) {
+    assert time >= 0 && time <= 1;
+    Graphics2D graphics = image.createGraphics();
+    graphics.setColor(new Color(color));
+    graphics.setComposite(AlphaComposite.SrcOver.derive((float) time));
+    graphics.fillRect(0, 0, image.getWidth(), image.getHeight());
   }
 
 }

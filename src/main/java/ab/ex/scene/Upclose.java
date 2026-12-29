@@ -179,9 +179,10 @@ public class Upclose implements Scene {
 
   @Override
   public void close() {
+    engine3d.setAmbient(0);
+    light.connect(null);
     cube.close();
     brightCube.close();
-    light.connect(null);
   }
 
   @Override

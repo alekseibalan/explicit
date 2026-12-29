@@ -119,8 +119,9 @@ public class Bouncing implements Scene {
   @Override
   public void close() {
     state.engine3d.camera().translation(0, 0, 0);
-    duck.close();
+    engine3d.setAmbient(0);
     light.connect(null);
+    duck.close();
   }
 
   @Override

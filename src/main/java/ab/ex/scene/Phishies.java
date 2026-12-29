@@ -17,13 +17,18 @@
 
 package ab.ex.scene;
 
+import java.awt.AlphaComposite;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.IntStream;
 
+import ab.ex.Caption;
 import ab.ex.ExCsv;
+import ab.ex.Fade;
 import ab.ex.OutStream;
 import ab.ex.State;
 import ab.ex.UnityShape;
@@ -37,34 +42,73 @@ public class Phishies implements Scene {
   int frame;
   UnityShape[] objs = new UnityShape[16];
   int objXyz[] = {-500, 0, 0, 0, 0, -500, 0, 0, 500, 110, 510, 0, 110, -510, 0};
-  BufferedImage shadowImage;
+  BufferedImage screen;
   BufferedImage background;
+  BufferedImage pixelAnimation;
   Engine3d.Light light;
+  Caption caption;
+
+  static void pixelAnimation(int t, BufferedImage s, BufferedImage dst) {
+    int width = dst.getWidth();
+    int height = dst.getHeight();
+    int w = s.getWidth();
+    int h = s.getHeight();
+    int[] d = new int[4];
+    int to = 220;
+    double osc = Math.atan((Math.abs((t % (to * 4)) - to * 2) - to) * 4.0 / to);
+    double max = Math.atan(4.0);
+    double osc2 = Math.sin(t * Math.PI / 2.5 / to);
+    double dl = 2 * w * ((3 * max + osc) / 2. / max);
+    double dr = 2 * w * ((1 * max - osc) / 2. / max);
+    double dy = h * (1 + osc2);
+    d[0] = (int) (dl + dy);
+    d[1] = (int) (dr + dy);
+    d[2] = (int) (dr / 2 + dy * 2);
+    d[3] = (int) (dl / 2 + dy * 2);
+    for (int oe = 0; oe < 2; oe++) for (int y = 0; y < height; y++) for (int x = 0; x < width; x++)
+      if (((x ^ y) & 1) == oe) dst.setRGB(x, y, s.getRGB((x + d[0 + oe]) / 2 % w, (y + d[2 + oe]) % h));
+  }
 
   @Override
   public void run(int timecode, long nano) {
     while (frame < motion.length - 1 && timecode >= motion[frame + 1][A.TIMECODE.ordinal()]) frame++;
     int[] m = motion[frame];
     //objs[0].shape.setColor(0xFF7F7F00).setSpecular(0xFFFFFF55, 80);
-    state.engine3d.camera().translation(-m[A.CX.ordinal()], m[A.CY.ordinal()], m[A.CZ.ordinal()])
-        .rotation(0.5 + m[A.A1.ordinal()] / 65536.0, 0.5 + m[A.A2.ordinal()] / 65536.0, 0);
-    light.translation(-m[A.CX.ordinal()], -m[A.CY.ordinal()], m[A.CZ.ordinal()]);
-    Graphics2D graphics = shadowImage.createGraphics();
-    graphics.drawImage(background, 0, 0, 10000, 8000, null);
-    int objId = m[A.ID.ordinal()];
-    objId = 0;
-    for (int i = 0; i < objs.length; i++) objs[i].shape.setVisible(false);
+    int cx = -m[A.CX.ordinal()];
+    int cy = m[A.CY.ordinal()];
+    int cz = m[A.CZ.ordinal()];
+    state.engine3d.camera().translation(cx, cy, cz)
+        .rotation(m[A.A1.ordinal()] / 65536.0, m[A.A2.ordinal()] / 65536.0, 0);
+    light.translation(cx, cy, cz);
+    pixelAnimation(timecode / 4 * 3 + timecode % 4, background, pixelAnimation);
+    state.fit(pixelAnimation, screen);
+    caption.update(timecode >> 2);
+    caption.drawImage(screen);
+    Graphics2D graphics = screen.createGraphics();
+    graphics.setComposite(AlphaComposite.SrcOver.derive(0.8f));
+    int objId = m[A.ID.ordinal()] * 2;
+    objXyz[9] = m[A.X.ordinal()];
+    objXyz[10] = objXyz[9] + 400;
+    objXyz[12] = objXyz[9];
+    objXyz[13] = -objXyz[10];
+    long[] distance = new long[5];
     for (int i = 0; i < 5; i++) {
-      if (Math.abs(m[A.X.ordinal()]) < 5 && i >= m[A.X.ordinal()]) continue;
-      objs[i].shape.setVisible(true); // objId
-      objs[i].shape.translation(objXyz[i * 3], objXyz[i * 3 + 1], objXyz[i * 3 + 2]);
+      int x = cx - objXyz[i * 3];
+      int y = cy - objXyz[i * 3 + 1];
+      int z = cz - objXyz[i * 3 + 2];
+      distance[i] = x * x + y * y + z * z;
     }
-    state.engine3d.update();
-    graphics.drawImage(state.screenImage, 0, 0, null);
-    state.screenImage.getGraphics().drawImage(shadowImage, 0, 0, null);
-    // state.fillback(shadowImage);
-    // caption.update(timecode >> 2);
-    // caption.drawImage(state.screenImage);
+    int[] orderedObjects = IntStream.range(0, Math.abs(m[A.X.ordinal()]) < 5 ? m[A.X.ordinal()] : 5).boxed()
+        .sorted(Comparator.comparingLong(a -> -distance[a])).mapToInt(a -> a).toArray();
+    if (frame == 0) orderedObjects = new int[0];
+    for (int i = 0; i < objs.length; i++) objs[i].shape.setVisible(i == objId);
+    for (int p : orderedObjects) {
+      objs[objId].shape.translation(objXyz[p * 3], objXyz[p * 3 + 1], objXyz[p * 3 + 2]);
+      state.engine3d.update();
+      graphics.drawImage(state.screenImage, 0, 0, null);
+    }
+    if (timecode > 0x0E40) Fade.fadeout(screen, Math.min((timecode - 0x0E40) / 128., 1.), 0xFF000000);
+    state.screenImage.getGraphics().drawImage(screen, 0, 0, null);
   }
 
   @Override
@@ -82,28 +126,35 @@ public class Phishies implements Scene {
       i[A.CX.ordinal()] = buffer.getShort();
       i[A.CY.ordinal()] = buffer.getShort();
       i[A.CZ.ordinal()] = buffer.getShort();
+      if (i[A.X.ordinal()] < 0) continue;
       list.add(i);
     }
     this.motion = list.toArray(new int[0][]);
 
     this.state = state;
+    state.engine3d.setAmbient(0xFF4A5745);
+    light = state.engine3d.light().setColor(0xFF676E71);
     for (int i = 0; i < 16; i++) {
       objs[i] = new UnityShape(state.engine3d, state.gvo("phish" + i, false));
-      objs[i].shape.setSpecular(-1, 50).rotation(0, 0.5, 0);
+      objs[i].shape.setSpecular(0xFF4B3746, 50).setColor(-1)
+          .rotation(0, 0.5, 0); // rotations are a complete mess in this class
     }
-    background = state.image("duckback");
-    state.engine3d.setAmbient(0xFF4f4f4f);
+    background = state.image("watertex");
+    pixelAnimation = new BufferedImage(320, 180, BufferedImage.TYPE_INT_RGB);
     state.engine3d.camera().translation(0, 0, 5000);
 
-    light = state.engine3d.light().setColor(0xFF999999);
-    // caption = new Caption(state.font);
-    // caption.text("Text", 4, 153).appears(0x40, 0xA0);
-    shadowImage = new BufferedImage(state.screenImage.getWidth(), state.screenImage.getHeight(),
+    caption = new Caption(state.font);
+    caption.text("Phish.", 4, 153).appears(0x40, 0xB0);
+    screen = new BufferedImage(state.screenImage.getWidth(), state.screenImage.getHeight(),
         BufferedImage.TYPE_INT_RGB);
   }
 
   @Override
   public void close() {
+    state.engine3d.camera().translation(0, 0, 0).rotation(0, 0, 0);
+    state.engine3d.setAmbient(0);
+    light.connect(null);
+    for (UnityShape obj : objs) obj.close();
   }
 
   static interface RotationSolution {
@@ -184,8 +235,8 @@ public class Phishies implements Scene {
         case "02A7:6374": break;
         default: assert false;
       }
-      int a1 = (short) ((0.5 + rotation.ry(matrix)) * 65536);
-      int a2 = (short) ((0.5 + rotation.rx(matrix)) * 65536);
+      int a1 = (short) (rotation.ry(matrix) * 65536);
+      int a2 = (short) (rotation.rx(matrix) * 65536);
       stream.writeShort(timecode);
       stream.writeByte(objId);
       stream.writeShort(objectsNum < 5 ? objectsNum : csv.i[csvLine + 3][csv.id("x")]);

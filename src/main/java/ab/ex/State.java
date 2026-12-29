@@ -166,8 +166,9 @@ public class State implements AutoCloseable {
 
   public BufferedImage image(String file) {
     byte[] bytes = data.get(file);
+    if (bytes[0] == 0x0A) return Pcx.loadPcx(bytes);
     try {
-      return ImageIO.read(new ByteArrayInputStream(bytes));
+      return Objects.requireNonNull(ImageIO.read(new ByteArrayInputStream(bytes)));
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
