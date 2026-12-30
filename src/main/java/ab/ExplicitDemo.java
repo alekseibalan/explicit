@@ -22,16 +22,20 @@ import java.awt.image.BufferedImage;
 
 import ab.ex.ExCsv;
 import ab.ex.State;
+import ab.ex.scene.AsmCode;
 import ab.ex.scene.Bouncing;
 import ab.ex.scene.Credits;
 import ab.ex.scene.Empty;
 import ab.ex.scene.FlyingCubes;
 import ab.ex.scene.HoldVideo;
+import ab.ex.scene.Lightning;
+import ab.ex.scene.Loading;
 import ab.ex.scene.Phishies;
 import ab.ex.scene.Placeholder;
 import ab.ex.scene.Refraction;
 import ab.ex.scene.Timeline;
 import ab.ex.scene.Transparency;
+import ab.ex.scene.TunnelWarp;
 import ab.ex.scene.Upclose;
 import ab.jnc3.Screen;
 import ab.s3m.S3mContainer;
@@ -53,10 +57,10 @@ public class ExplicitDemo implements Runnable {
   @Override
   public void run() {
     Scene[] scenes = {
-      new Scene(0x0000, new Placeholder("Loading")),
-      new Scene(0x0000, new Placeholder("Lightning")),
-      new Scene(0x0400, new Placeholder("TunnelWarp")),
-      new Scene(0x0800, new Placeholder("AsmCode")),
+      new Scene(0x0000, new Loading()),
+      new Scene(0x0000, new Lightning()),
+      new Scene(0x0400, new TunnelWarp()),
+      new Scene(0x0800, new AsmCode()),
       new Scene(0x0C00, new Bouncing()),
       new Scene(0x1000, new Empty()),
       new Scene(0x1100, new Refraction()),
@@ -80,8 +84,7 @@ public class ExplicitDemo implements Runnable {
     screen.preferredSize = new Dimension(state.screenImage.getWidth(), state.screenImage.getHeight());
     screen.image = new BufferedImage(screen.preferredSize.width, screen.preferredSize.height, BufferedImage.TYPE_INT_RGB);
     Squeaker3m player = new Squeaker3m(S3mContainer.fromBytes(state.raw("tekremix")));
-    player.row = 0x0BC0 / 4;
-    player.row = 0x1700 / 4;
+    player.row = -0x40;
     state.open();
     player.open();
 

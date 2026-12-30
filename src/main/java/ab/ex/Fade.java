@@ -21,6 +21,7 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBuffer;
+import java.util.Set;
 
 public class Fade {
   static final double W_MAX = 0xfF / 255.0; // 0xCF / 255.0;
@@ -79,5 +80,18 @@ public class Fade {
       graphics.fillRect(0, 0, image.getWidth(), image.getHeight());
     }
   }
+
+  public static void multiply(BufferedImage rgbImage, int color) {
+    if (!IMAGE_TYPE_RGB.contains(rgbImage.getType())) throw new IllegalStateException("rgb");
+    if ((color & 0xFF000000) != 0xFF000000) throw new IllegalStateException("transparency");
+    int mr = color >> 16 & 0xFF, mg = color >> 8 & 0xFF, mb = color & 0xFF;
+    DataBuffer buffer = rgbImage.getRaster().getDataBuffer();
+    for (int c, r, g, b, i = 0; i < buffer.getSize(); i++) {
+      c = buffer.getElem(i);
+      r = c >> 16 & 0xFF; g = c >> 8 & 0xFF; b = c & 0xFF;
+      buffer.setElem(i, c & 0xFF000000 | mr * r / 0xFF << 16 | mg * g / 0xFF << 8 | mb * b / 0xFF);
+    }
+  }
+  static final Set<Integer> IMAGE_TYPE_RGB = Set.of(BufferedImage.TYPE_INT_RGB, BufferedImage.TYPE_INT_ARGB);
 
 }

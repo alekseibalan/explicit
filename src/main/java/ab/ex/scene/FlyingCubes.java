@@ -20,7 +20,6 @@ package ab.ex.scene;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
-import java.awt.image.DataBuffer;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -68,11 +67,7 @@ public class FlyingCubes implements Scene {
       // int timecode8 = timecode >> 8;
       BufferedImage frame = state.video[timecode >> 2 & 0x3F];
       video.getGraphics().drawImage(frame, 0, 0, null);
-      DataBuffer buffer = video.getRaster().getDataBuffer();
-      for (int i = 0; i < buffer.getSize(); i++) {
-        int c = buffer.getElem(i);
-        buffer.setElem(i, c - (((c & 0xFF00) / 4) & 0xFF00));
-      }
+      Fade.multiply(video, 0xFFFFBFFF);
       Graphics2D screenGraphics = state.screenImage.createGraphics(); // setRenderingHint
       int videoHeight = screenSize.width * 3 / 4; // 16x9 wide, 16x10 dosbox, 16x12 crt
       screenGraphics.drawImage(video, 0, (screenSize.height - videoHeight) / 2, screenSize.width, videoHeight, null);

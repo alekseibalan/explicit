@@ -21,14 +21,13 @@ import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.awt.image.DataBuffer;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import ab.ex.Caption;
 import ab.ex.ExCsv;
+import ab.ex.Fade;
 import ab.ex.OutStream;
 import ab.ex.State;
 import ab.ex.UnityShape;
@@ -67,12 +66,7 @@ public class HoldVideo implements Scene {
     BufferedImage frame = state.video[SCENE_ORDER[timecode8] << 6 | timecode >> 2 & 0x3F];
     if (timecode8 < 2) { // color tint
       video.getGraphics().drawImage(frame, 0, 0, null);
-      DataBuffer buffer = video.getRaster().getDataBuffer();
-      for (int i = 0; i < buffer.getSize(); i++) {
-        int c = buffer.getElem(i);
-        c = c - (timecode8 == 0 ? (((c & 0xFF00) / 4) & 0xFF00) : (((c & 0xFF) / 8) & 0xFF));
-        buffer.setElem(i, c);
-      }
+      Fade.multiply(video, timecode8 == 0 ? 0xFFFFBFFF : 0xFFFFFFDF);
       frame = video;
     } else { // texture update
       int t2 = timecode >> 2;
