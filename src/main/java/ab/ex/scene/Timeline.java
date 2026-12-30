@@ -52,16 +52,18 @@ public class Timeline implements Scene {
       frame++;
     }
     // draw objects
-    state.fit(background, state.screenImage);
+    state.fill(background, state.screenImage);
     for (int objId = 0; objId < objects.length; objId++) {
       int[] m = objPos[objId];
       if (m == null || m[A.TIMECODE.ordinal()] + 4 <= timecode) continue; // one row late
+      objects[objId].shape.setVisible(true);
       objects[objId].rotation(m[A.A1.ordinal()], m[A.A2.ordinal()], m[A.A3.ordinal()])
           .translation(m[A.X.ordinal()], m[A.Y.ordinal()], -m[A.Z.ordinal()]);
       light.translation(m[A.LX.ordinal()], m[A.LY.ordinal()], -m[A.LZ.ordinal()]);
       screen.getGraphics().drawImage(state.screenImage, 0, 0, null);
       state.engine3d.update();
       state.fillback(screen);
+      objects[objId].shape.setVisible(false);
     }
     caption.update(timecode >> 2);
     caption.drawImage(state.screenImage);
@@ -96,8 +98,23 @@ public class Timeline implements Scene {
     screen = new BufferedImage(state.screenImage.getWidth(), state.screenImage.getHeight(), BufferedImage.TYPE_INT_RGB);
     this.state = state;
     background = state.image("timeback");
+    objects[0] = new UnityShape(state.engine3d, state.gvo("sphere", true)); // dots
+    objects[1] = new UnityShape(state.engine3d, state.gvo("sphere", true)); // lines
+    objects[2] = new UnityShape(state.engine3d, state.gvo("rcube", true)); // lambert
+    objects[3] = new UnityShape(state.engine3d, state.gvo("sphere", true)); // texture
+    objects[3].shape.setDiffuseMap(state.diffuseMap("tlearth"));
+    objects[4] = new UnityShape(state.engine3d, state.gvo("duck1", false)); // gouraud
+    objects[5] = new UnityShape(state.engine3d, state.gvo("chrmface", true)); // lambert texture
+    objects[5].shape.setDiffuseMap(state.diffuseMap("tllight"));
+    objects[6] = new UnityShape(state.engine3d, state.gvo("sinecube", false)); // phong
+    objects[7] = new UnityShape(state.engine3d, state.gvo("skull", false)); // reflection
+    objects[8] = new UnityShape(state.engine3d, state.gvo("cross", false)); // gouraud texture
+    objects[8].shape.setDiffuseMap(state.diffuseMap("tllight"));
+    objects[9] = new UnityShape(state.engine3d, state.gvo("romulan", false)); // phong texture
+    objects[9].shape.setDiffuseMap(state.diffuseMap("tldark"));
+    objects[10] = new UnityShape(state.engine3d, state.gvo("rock1", false)); // bump
     for (int i = 0; i < objects.length; i++) {
-      objects[i] = new UnityShape(state.engine3d, state.gvo("cube", true));
+      objects[i].shape.setVisible(false);
     }
     light = state.engine3d.light().setColor(-1);
     caption = new Caption(state.font);

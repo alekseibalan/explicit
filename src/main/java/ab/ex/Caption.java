@@ -74,6 +74,7 @@ public class Caption {
       for (int i = 0; i < text.string.length(); i++) {
         fnt.print(screen, p, text.string.charAt(i),
             text.disappears == 0 || text.appears <= time - i && time - i < text.appears + text.disappears);
+        if (p.x == 0) p.x = text.x; // newline
       }
       // fnt.print(screen, "Boing.", new Point(4, 153));
     }

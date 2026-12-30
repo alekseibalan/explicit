@@ -107,7 +107,7 @@ public class Phishies implements Scene {
       state.engine3d.update();
       graphics.drawImage(state.screenImage, 0, 0, null);
     }
-    if (timecode > 0x0E40) Fade.fadeout(screen, Math.min((timecode - 0x0E40) / 128., 1.), 0xFF000000);
+    if (timecode > 0x0E40) Fade.fill(screen, Math.min((timecode - 0x0E40) / 128., 1.), 0xFF000000);
     state.screenImage.getGraphics().drawImage(screen, 0, 0, null);
   }
 

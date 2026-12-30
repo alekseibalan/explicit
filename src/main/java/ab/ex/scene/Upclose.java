@@ -162,12 +162,9 @@ public class Upclose implements Scene {
     brightCube.shape.setColor(0xFFFFFFFF);
     light = engine3d.light().setColor(-1);
 
-    Graphics2D graphics;
     mask = new BufferedImage(screen.getWidth(), screen.getHeight(), BufferedImage.TYPE_INT_RGB); // TYPE_BYTE_GRAY
     blur = new BufferedImage(screen.getWidth(), screen.getHeight(), BufferedImage.TYPE_INT_RGB);
-    graphics = blur.createGraphics();
-    graphics.setBackground(new Color(0xFF202020));
-    graphics.clearRect(0, 0, screen.getWidth(), screen.getHeight());
+    Fade.fill(blur, 1, 0xFF202020);
     shade = new BufferedImage(screen.getWidth(), screen.getHeight(), BufferedImage.TYPE_INT_RGB);
     // zombie art
     background = new BufferedImage(screen.getWidth(), screen.getHeight(), BufferedImage.TYPE_INT_RGB);

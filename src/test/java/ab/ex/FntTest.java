@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
 import java.awt.Point;
-import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -63,10 +62,11 @@ class FntTest {
     BufferedImage loading = ImageIO.read(getClass().getResourceAsStream("loading.png"));
     int[] pal = {0, 0xFF868686, 0xFF8E8E8E, 0xFF969696, 0xFF9E9E9E, 0xFFA6A6A6, 0xFFAEAEAE, 0xFFB6B6B6,
         0xFFBEBEBE, 0xFFC7C7C7, 0xFFCFCFCF, 0xFFD7D7D7, 0xFFDFDFDF, 0xFFE7E7E7, 0xFFEFEFEF, 0xFFF7F7F7};
-    Fnt fnt = new Fnt(pal, bytes, " !#$%&'()*,-./0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
+    Fnt fnt = new Fnt(pal, bytes, 22,
+        " !#$%&'()*,-./0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
     Screen screen = new Screen();
     screen.image.getGraphics().drawImage(loading, 0, 0, null);
-    fnt.print(screen.image, "Loading and Decrunching...\n%99.2", new Point(2, -19), 22, 2);
+    fnt.print(screen.image, "Loading and Decrunching...\n%99.2", new Point(2, -19));
     fnt.print(screen.image, "Please wait...", new Point(2, 48));
     idle(screen);
   }
@@ -77,10 +77,11 @@ class FntTest {
     byte[] bytes = getClass().getResourceAsStream("ANCIENTU.FNT").readAllBytes();
     BufferedImage loading = ImageIO.read(getClass().getResourceAsStream("XLoop.png"));
     byte[] pal = Files.readAllBytes(Paths.get("assets/explicit/JULIA.PAL")); // wrong
-    Fnt fnt = new Fnt(Fnt.sixBit(pal), bytes, " !#$%&'()*,-./0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz[]");
+    Fnt fnt = new Fnt(Fnt.sixBit(pal), bytes, 32,
+        " !#$%&'()*,-./0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz[]");
     Screen screen = new Screen();
     screen.image.getGraphics().drawImage(loading, 0, 0, null);
-    fnt.print(screen.image, "XLoop:\nMov bx,bp\nMov bl,dh\nAdd edx,DeltaI\nMov ch,ss:bx", new Point(10, 1), 32, 10);
+    fnt.print(screen.image, "XLoop:\nMov bx,bp\nMov bl,dh\nAdd edx,DeltaI\nMov ch,ss:bx", new Point(10, 1));
     idle(screen);
   }
 

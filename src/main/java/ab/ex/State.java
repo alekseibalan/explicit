@@ -18,7 +18,6 @@
 package ab.ex;
 
 import java.awt.AlphaComposite;
-import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
@@ -93,8 +92,9 @@ public class State implements AutoCloseable {
         0xFFBEBEBE, 0xFFC7C7C7, 0xFFCFCFCF, 0xFFD7D7D7, 0xFFDFDFDF, 0xFFE7E7E7, 0xFFEFEFEF, 0xFFF7F7F7}; // opaque
     pal = new int[]{0, 0xB4BEBEBE, 0xBFBEBEBE, 0xC9BEBEBE, 0xD4BEBEBE, 0xDFBEBEBE, 0xEABEBEBE, 0xF4BEBEBE,
         0xFFBEBEBE, 0xFFC7C7C7, 0xFFCFCFCF, 0xFFD7D7D7, 0xFFDFDFDF, 0xFFE7E7E7, 0xFFEFEFEF, 0xFFF7F7F7}; // transparent
-    this.font = new Fnt(pal, data.get("ancientu"),
+    this.font = new Fnt(pal, data.get("ancientu"), 32,
         " !#$%&'()*,-./0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
+    this.font.index['['] = 1; this.font.index[']'] = 1; // patch the missing glyphs
   }
 
   /**
@@ -113,6 +113,12 @@ public class State implements AutoCloseable {
   public void fit(BufferedImage s, BufferedImage d) {
     int w = Math.min(s.getWidth() * d.getHeight() / s.getHeight(), d.getWidth());
     int h = Math.min(s.getHeight() * d.getWidth() / s.getWidth(), d.getHeight());
+    d.createGraphics().drawImage(s, (d.getWidth() - w) / 2, (d.getHeight() - h) / 2, w, h, null);
+  }
+
+  public void fill(BufferedImage s, BufferedImage d) {
+    int w = Math.max(s.getWidth() * d.getHeight() / s.getHeight(), d.getWidth());
+    int h = Math.max(s.getHeight() * d.getWidth() / s.getWidth(), d.getHeight());
     d.createGraphics().drawImage(s, (d.getWidth() - w) / 2, (d.getHeight() - h) / 2, w, h, null);
   }
 

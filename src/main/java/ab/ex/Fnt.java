@@ -26,9 +26,15 @@ public class Fnt {
   public static final int SP_W = 1;
   final int[] pal;
   final byte[] fnt;
-  final int[] index = new int[0x80];
+  public final int[] index = new int[0x80];
+  int lineSpacing;
 
   public Fnt(int[] pal, byte[] fnt, String chars) {
+    this(pal, fnt, 0, chars);
+  }
+
+  public Fnt(int[] pal, byte[] fnt, int lineSpacing, String chars) {
+    this.lineSpacing = lineSpacing;
     this.pal = pal;
     this.fnt = fnt;
     for (int i = 0, c = 0; i < fnt.length; i++) {
@@ -77,25 +83,18 @@ public class Fnt {
   }
 
   public void print(BufferedImage image, Point point, char c, boolean visible) {
-    print(image, point, c, visible, 0, 0);
-  }
-
-  public void print(BufferedImage image, Point point, char c, boolean visible, int lineSpacing, int left) {
     DataBuffer buffer = image.getRaster().getDataBuffer();
     int width = image.getWidth();
     if (c == '\n') {
-      point.x = left;
+      point.x = 0; // newline
       point.y += lineSpacing;
     } else print(buffer, index[c], point, width, visible);
   }
 
   public void print(BufferedImage image, String s, Point point) {
-    print(image, s, point, 0, 0);
-  }
-
-  public void print(BufferedImage image, String s, Point point, int lineSpacing, int left) {
     DataBuffer buffer = image.getRaster().getDataBuffer();
     int width = image.getWidth();
+    int left = point.x;
     for (char c : s.toCharArray()) {
       // System.out.print(c);
       if (c == '\n') {

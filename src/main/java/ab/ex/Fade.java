@@ -65,13 +65,19 @@ public class Fade {
       buffer.setElem(i, c);
     }
   }
-  // simple fadeout, time = [0, 1]
-  public static void fadeout(BufferedImage image, double time, int color) {
-    assert time >= 0 && time <= 1;
+  // simple fill/fadeout, time = [0, 1]
+  public static void fill(BufferedImage image, double time, int color) {
+    // assert time >= 0 && time <= 1;
+    if (time <= 0) return;
     Graphics2D graphics = image.createGraphics();
-    graphics.setColor(new Color(color));
-    graphics.setComposite(AlphaComposite.SrcOver.derive((float) time));
-    graphics.fillRect(0, 0, image.getWidth(), image.getHeight());
+    if (time >= 1) { // unconditional fill, supports transparent color
+      graphics.setBackground(new Color(color));
+      graphics.clearRect(0, 0, image.getWidth(), image.getHeight());
+    } else {
+      graphics.setColor(new Color(color));
+      graphics.setComposite(AlphaComposite.SrcOver.derive((float) time));
+      graphics.fillRect(0, 0, image.getWidth(), image.getHeight());
+    }
   }
 
 }
