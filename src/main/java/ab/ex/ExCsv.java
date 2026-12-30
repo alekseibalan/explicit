@@ -38,6 +38,7 @@ public class ExCsv {
     this("exc.csv");
   }
   public ExCsv(String filename) {
+    if (true) throw new Error();
     byte[] csvBytes;
     try {
       // FIXME: replace with exc.csv.gz resource

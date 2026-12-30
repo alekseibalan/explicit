@@ -25,7 +25,7 @@
 
   <groupId>ab</groupId>
   <artifactId>explicit</artifactId>
-  <version>0.1</version>
+  <version>1.0</version>
 
   <properties>
     <java.version>11</java.version>
@@ -33,7 +33,7 @@
     <maven.compiler.target>${java.version}</maven.compiler.target>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-    <exec.mainClass>ab.JavaFxTestConsole</exec.mainClass>
+    <exec.mainClass>ab.ExplicitDemo</exec.mainClass>
   </properties>
 
   <dependencies>
@@ -44,8 +44,7 @@
     </dependency>
     <dependency>
       <groupId>ab.nbsnk</groupId>
-      <artifactId>demo</artifactId>
-      <!-- FIXME: replace with an engine -->
+      <artifactId>engine-fx</artifactId>
       <version>1.0</version>
     </dependency>
     <dependency>

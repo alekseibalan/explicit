@@ -19,6 +19,11 @@ package ab;
 
 import java.awt.Dimension;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 
 import ab.ex.ExCsv;
 import ab.ex.State;
@@ -74,8 +79,21 @@ public class ExplicitDemo implements Runnable {
       new Scene(0x5F00, new Placeholder("")),
     };
     byte[][] motion = new byte[scenes.length][];
-    ExCsv exc = new ExCsv();
-    for (int i = 0; i < motion.length; i++) motion[i] = scenes[i].scene.validate(exc);
+    ExCsv exc = null; // new ExCsv();
+    for (int i = 0; i < motion.length; i++) {
+      String name = scenes[i].scene.getClass().getSimpleName();
+      try {
+        if (exc == null) {
+          InputStream stream = scenes[i].scene.getClass().getResourceAsStream(name + ".data");
+          if (stream != null) motion[i] = stream.readAllBytes();
+        } else {
+          motion[i] = scenes[i].scene.validate(exc);
+          if (motion[i] != null) Files.write(Paths.get(name + ".data"), motion[i]);
+        }
+      } catch (IOException e) {
+        throw new UncheckedIOException(e);
+      }
+    }
     int scene = 0;
     State state = new State();
 
