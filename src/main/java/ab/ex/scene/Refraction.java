@@ -18,9 +18,12 @@
 package ab.ex.scene;
 
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBuffer;
+import java.awt.image.IndexColorModel;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 import ab.ex.Caption;
 import ab.ex.ExCsv;
@@ -36,10 +39,39 @@ public class Refraction implements Scene {
   int[][] motion;
   State state;
   BufferedImage background;
+  double[] cPath = new double[8];
   Caption caption;
   UnityShape obj;
   Engine3d.Light light, light2;
   int frame = -1;
+
+  void fillBackground(int timecode) {
+    int tcs = 6;
+    int th = timecode >> tcs;
+    int tl = timecode & (1 << tcs) - 1;
+    th = th % (cPath.length / 2) * 2;
+    tl = tl / 4 * 3 + tl % 4;
+
+    int max = 56, w = background.getWidth(), h = background.getHeight();
+    double tci = (double) tl / (3 << tcs - 2);
+    double cr = tci * cPath[(th + 2) % cPath.length] + (1 - tci) * cPath[th];
+    double ci = tci * cPath[(th + 3) % cPath.length] + (1 - tci) * cPath[th + 1];
+    double zr, zi, nr;
+    DataBuffer buffer = background.getRaster().getDataBuffer();
+    for (int y = 0; y < h; y++) {
+      for (int x = 0; x < w; x++) {
+        zr = (x - w / 2) * 0.01; zi = (y - h / 2) * 0.01;
+        int iteration = 0;
+        while (zr * zr + zi * zi < 4 && iteration < max) {
+            nr = zr * zr - zi * zi + cr;
+            zi = 2.0 * zr * zi + ci;
+            zr = nr;
+            iteration++;
+        }
+        buffer.setElem(y * 320 + x, iteration - max + 163); // or 15
+      }
+    }
+  }
 
   @Override
   public void run(int timecode, long nano) {
@@ -50,6 +82,7 @@ public class Refraction implements Scene {
     light.translation(m[A.LX.ordinal()], m[A.LY.ordinal()], -m[A.LZ.ordinal()]);
     light2.translation(m[A.L2X.ordinal()], m[A.L2Y.ordinal()], -m[A.L2Z.ordinal()]);
     state.engine3d.update();
+    fillBackground(timecode);
     state.fillback(background);
     caption.update(timecode >> 2);
     // caption.drawImage(state.screenImage);
@@ -81,8 +114,13 @@ public class Refraction implements Scene {
     }
     this.motion = list.toArray(new int[0][]);
 
+    int[] pal = state.pal("juliapal"); // 0-15, 100-163
+    background = new BufferedImage(320, 180, BufferedImage.TYPE_BYTE_INDEXED,
+        new IndexColorModel(8, pal.length, pal, 0, false, -1, DataBuffer.TYPE_BYTE));
+    Random random = new Random(0);
+    for (int i = 0; i < cPath.length; i++) cPath[i] = random.nextDouble() * 1.6 - 0.8;
+
     this.state = state;
-    background = state.image("tllight");
     obj = new UnityShape(state.engine3d, state.gvo("rock1", true));
     obj.shape.setSpecular(-1, 50);
     light = state.engine3d.light().setColor(-1);
