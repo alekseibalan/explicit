@@ -36,6 +36,8 @@ public class Caption {
     int lineSpacing;
     int appears;
     int disappears;
+    int divider = 1;
+    boolean moves;
     public Text(String string, int x, int y) {
       this.string = string;
       this.x = x;
@@ -44,6 +46,15 @@ public class Caption {
     public Text appears(int appears, int disappears) {
       this.appears = appears;
       this.disappears = disappears;
+      return this;
+    }
+    public Text moves(int appears) {
+      this.appears = appears;
+      moves = true;
+      return this;
+    }
+    public Text slow(int divider) {
+      this.divider = divider;
       return this;
     }
   }
@@ -71,9 +82,12 @@ public class Caption {
     graphics.clearRect(0, 0, screen.getWidth(), screen.getHeight());
     for (Text text : texts) {
       Point p = new Point(text.x, text.y);
-      for (int i = 0; i < text.string.length(); i++) {
-        fnt.print(screen, p, text.string.charAt(i),
-            text.disappears == 0 || text.appears <= time - i && time - i < text.appears + text.disappears);
+      if (text.moves) {
+        p.x += text.appears - time;
+        fnt.print(screen, text.string, p);
+      } else for (int i = 0; i < text.string.length(); i++) {
+        fnt.print(screen, p, text.string.charAt(i), text.disappears == 0 ||
+            text.appears <= time - i * text.divider && time - i * text.divider < text.appears + text.disappears);
         if (p.x == 0) p.x = text.x; // newline
       }
       // fnt.print(screen, "Boing.", new Point(4, 153));

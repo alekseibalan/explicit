@@ -70,10 +70,11 @@ public class Fnt {
     int size = buffer.getSize();
     if (visible) {
       for (int y = 0; y < h; y++) {
-        int iy = (y + r.y + h1) * width + r.x;
+        int iy = (y + r.y + h1) * width;
         if (iy >= size) break;
-        for (int x = 0; x < w; x++) {
+        for (int x = r.x; x < w + r.x; x++) {
           int color = fnt[f++] & 0xFF;
+          if (x < 0 || x >= width) continue;
           if (color > 0) buffer.setElem(iy + x, pal[color]);
         }
       }

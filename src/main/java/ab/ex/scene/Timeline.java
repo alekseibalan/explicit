@@ -18,16 +18,23 @@
 package ab.ex.scene;
 
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
+
+import javax.imageio.ImageIO;
 
 import ab.ex.Caption;
 import ab.ex.ExCsv;
 import ab.ex.OutStream;
 import ab.ex.State;
 import ab.ex.UnityShape;
+import ab.ex.disposable.EngineNbs;
+import ab.ex.disposable.Shader;
 import ab.nbsnk.Engine3d;
+import ab.nbsnk.Obj;
 
 public class Timeline implements Scene {
 
@@ -40,8 +47,11 @@ public class Timeline implements Scene {
   BufferedImage screen;
   Caption caption;
   UnityShape[] objects = new UnityShape[11];
-  Engine3d.Light light;
+  Engine3d.Light[] light = new Engine3d.Light[2];
+  Engine3d engine3d;
+  EngineNbs swEngine;
   int frame = -1;
+  int ambient = 0xFF7f7f7f;
 
   @Override
   public void run(int timecode, long nano) {
@@ -55,17 +65,46 @@ public class Timeline implements Scene {
     state.fill(background, state.screenImage);
     for (int objId = 0; objId < objects.length; objId++) {
       int[] m = objPos[objId];
-      if (m == null || m[A.TIMECODE.ordinal()] + 4 <= timecode) continue; // one row late
+      if (m == null || m[A.TIMECODE.ordinal()] + 4 < timecode) continue; // one row late
       objects[objId].shape.setVisible(true);
       objects[objId].rotation(m[A.A1.ordinal()], m[A.A2.ordinal()], m[A.A3.ordinal()])
           .translation(m[A.X.ordinal()], m[A.Y.ordinal()], -m[A.Z.ordinal()]);
-      light.translation(m[A.LX.ordinal()], m[A.LY.ordinal()], -m[A.LZ.ordinal()]);
+      for (int i = 0; i < 2; i++) light[i].translation(m[A.LX.ordinal()], m[A.LY.ordinal()], -m[A.LZ.ordinal()]);
       screen.getGraphics().drawImage(state.screenImage, 0, 0, null);
-      state.engine3d.update();
+      switch (objId) {
+        case 0:
+        case 1:
+          swEngine.shader.enableDimension = objId;
+          swEngine.shader.culling = objId > 0;
+          swEngine.update();
+          break;
+        case 3:
+          // TODO setVisible light
+          objects[objId].rotation(-m[A.A1.ordinal()], m[A.A2.ordinal()], m[A.A3.ordinal()]);
+          light[0].setColor(0);
+          engine3d.setAmbient(-1);
+          engine3d.update();
+          engine3d.setAmbient(ambient);
+          light[0].setColor(-1);
+          break;
+        case 4:
+          swEngine.shader.enableDimension = 2;
+          swEngine.shader.enableIllumination = Shader.Illumination.GOURAUD;
+          swEngine.setAmbient(0xFF5F5F5F);
+          swEngine.update();
+          swEngine.setAmbient(0);
+          break;
+        case 8:
+          swEngine.setAmbient(0xFF5F5F5F);
+          swEngine.update();
+          swEngine.setAmbient(0);
+          break;
+        default: engine3d.update();
+      }
       state.fillback(screen);
       objects[objId].shape.setVisible(false);
     }
-    caption.update(timecode >> 2);
+    caption.update(timecode / 4 * 3 + timecode % 4);
     caption.drawImage(state.screenImage);
   }
 
@@ -95,36 +134,82 @@ public class Timeline implements Scene {
     }
     this.motion = list.toArray(new int[0][]);
 
+    caption = new Caption(state.font);
+    caption.text("History is good.\nRemember your history.", 2, -10).appears(0, 0x180).slow(3);
+    int t = 0x100, d = 0x158;
     screen = new BufferedImage(state.screenImage.getWidth(), state.screenImage.getHeight(), BufferedImage.TYPE_INT_RGB);
     this.state = state;
+    swEngine = new EngineNbs().open(state.screenImage).setFarClip(0x80000).setFocalLength(62).background(0);
+    swEngine.shader.dotSize = screen.getWidth() / 320;
+    swEngine.shader.dotColor = -1;
+    engine3d = state.engine3d;
     background = state.image("timeback");
-    objects[0] = new UnityShape(state.engine3d, state.gvo("sphere", true)); // dots
-    objects[1] = new UnityShape(state.engine3d, state.gvo("sphere", true)); // lines
-    objects[2] = new UnityShape(state.engine3d, state.gvo("rcube", true)); // lambert
-    objects[3] = new UnityShape(state.engine3d, state.gvo("sphere", true)); // texture
-    objects[3].shape.setDiffuseMap(state.diffuseMap("tlearth"));
-    objects[4] = new UnityShape(state.engine3d, state.gvo("duck1", false)); // gouraud
-    objects[5] = new UnityShape(state.engine3d, state.gvo("chrmface", true)); // lambert texture
-    objects[5].shape.setDiffuseMap(state.diffuseMap("tllight"));
-    objects[6] = new UnityShape(state.engine3d, state.gvo("sinecube", false)); // phong
-    objects[7] = new UnityShape(state.engine3d, state.gvo("skull", false)); // reflection
-    objects[8] = new UnityShape(state.engine3d, state.gvo("cross", false)); // gouraud texture
+
+    objects[0] = new UnityShape(swEngine, state.gvo("sphere", true));
+    caption.text("1989: Pixel Vectors", 160, 150).moves(t); t += d;
+
+    objects[1] = new UnityShape(swEngine, state.gvo("sphere", true));
+    caption.text("1990: Line Vectors", 160, -19).moves(t); t += d;
+
+    objects[2] = new UnityShape(engine3d, state.gvo("rcube", true));
+    objects[2].shape.setColor(0xFF797D8E);
+    caption.text("1991: Lambert Shading", 160, 150).moves(t); t += d;
+
+    objects[3] = new UnityShape(engine3d, state.gvo("sphere", true));
+    objects[3].shape.setDiffuseMap(state.diffuseMap(state.image("tlearth"), true));
+    caption.text("1992: Texture Mapping", 160, -19).moves(t); t += d;
+
+    objects[4] = new UnityShape(swEngine, state.gvo("duck1", false));
+    objects[4].shape.setColor(0xFF797D8E).setSpecular(-1, 20);
+    caption.text("1993: Gouraud Shading", 160, 150).moves(t); t += d;
+
+    objects[5] = new UnityShape(engine3d, state.gvo("chrmface", true));
+    objects[5].shape.setDiffuseMap(state.diffuseMap("tllight")).setSpecular(-1, 5);
+    caption.text("Lambert Texture Mapping", 160, -19).moves(t); t += d;
+
+    objects[6] = new UnityShape(engine3d, state.gvo("sinecube", false));
+    objects[6].shape.setColor(0xFF797D8E).setSpecular(-1, 40);
+    caption.text("1994: Phong Shading", 160, 150).moves(t); t += d;
+
+    Obj skull = state.gvo("skull", false);
+    state.invertCulling(skull);
+    objects[7] = new UnityShape(engine3d, skull); // reflection
+    objects[7].shape.setColor(0xff3f3f3f).setSpecular(-1, 2);
+    caption.text("Reflection Mapping", 160, -19).moves(t); t += d;
+
+    objects[8] = new UnityShape(swEngine, state.gvo("cross", false));
+    objects[8].shape.setSpecular(-1, 10);
     objects[8].shape.setDiffuseMap(state.diffuseMap("tllight"));
-    objects[9] = new UnityShape(state.engine3d, state.gvo("romulan", false)); // phong texture
-    objects[9].shape.setDiffuseMap(state.diffuseMap("tldark"));
-    objects[10] = new UnityShape(state.engine3d, state.gvo("rock1", false)); // bump
-    for (int i = 0; i < objects.length; i++) {
-      objects[i].shape.setVisible(false);
+    caption.text("Gouraud Texture Mapping", 160, 150).moves(t); t += d;
+
+    objects[9] = new UnityShape(engine3d, state.gvo("romulan", false));
+    objects[9].shape.setDiffuseMap(state.diffuseMap("tldark")).setSpecular(-1, 20);
+    caption.text("1995: Phong Texture Mapping", 160, -19).moves(t); t += d;
+
+    objects[10] = new UnityShape(engine3d, state.gvo("rock1", false));
+    objects[10].shape.setColor(0xFF797D8E).setSpecular(-1, 20);
+    BufferedImage bump = state.image("bump");
+    try {
+      bump = ImageIO.read(getClass().getResource("bump.jpg"));
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
     }
-    light = state.engine3d.light().setColor(-1);
-    caption = new Caption(state.font);
-    caption.text("History.", 4, 153).appears(0x40, 0xA0);
+    objects[10].shape.setBumpMap(bump);
+    caption.text("Bump Mapping", 160, 150).moves(t);
+
+    for (UnityShape o : objects) o.shape.setVisible(false);
+    light[0] = engine3d.light().setColor(-1);
+    light[1] = swEngine.light();
+    light[1].setColor(-1); // FIXME chaining
+    engine3d.setAmbient(ambient);
   }
 
   @Override
   public void close() {
-    light.connect(null);
+    engine3d.setAmbient(0);
+    for (Engine3d.Light l : light) l.connect(null);
     for (UnityShape o : objects) o.close();
+    swEngine.close();
   }
 
   @Override

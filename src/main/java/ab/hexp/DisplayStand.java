@@ -149,6 +149,7 @@ public class DisplayStand implements AutoCloseable {
       case DOWN: s = "Down"; break;
       case UP: s = "Up"; break;
       case RIGHT: s = "Right"; break;
+      default: break;
     }
     if (keyEvent.isShiftDown()) s = "Shift+" + s;
     if (keyEvent.isAltDown()) s = "Alt+" + s;

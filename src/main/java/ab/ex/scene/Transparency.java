@@ -55,7 +55,7 @@ public class Transparency implements Scene {
     state.engine3d.update();
     state.fillback(background);
     caption.update(timecode >> 2);
-    caption.drawImage(state.screenImage);
+    // caption.drawImage(state.screenImage);
   }
 
   @Override

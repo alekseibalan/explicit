@@ -18,6 +18,8 @@
 package ab.ex;
 
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBuffer;
+import java.awt.image.IndexColorModel;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
@@ -32,10 +34,12 @@ public class Pcx {
     if (bits != 8) throw new IllegalStateException("bits");
     int xmin = buffer.getShort();
     int ymin = buffer.getShort();
+    assert xmin == 0 && ymin == 0;
     int xmax = buffer.getShort();
     int ymax = buffer.getShort();
     int hdpi = buffer.getShort();
     int vdpi = buffer.getShort();
+    assert hdpi > 0 && vdpi > 0;
     byte[] colorMap16 = new byte[0x30];
     byte[] colorMap256 = new byte[0x300];
     buffer.get(colorMap16);
@@ -43,8 +47,10 @@ public class Pcx {
     int colorPlanes = buffer.get();
     int colorPlaneBytes = buffer.getShort();
     int grayscale = buffer.getShort();
+    assert colorPlanes == 1 && colorPlaneBytes >= 0x80 && grayscale >= 0 && grayscale < 3;
     int hres = buffer.getShort();
     int vres = buffer.getShort();
+    assert hres == vres; // 0
     byte[] reserved = new byte[54];
     buffer.get(reserved);
     //for (int i = 0; i < reserved.length; i++) if (reserved[i] != 0) throw new IllegalStateException("reserved");
@@ -69,17 +75,13 @@ public class Pcx {
     }
     if (buffer.hasRemaining()) throw new IllegalStateException("size");
 
-    BufferedImage image = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
     int[] rgb = new int[0x100];
-    for (int i = 0, j = 0; i < 0x100; i++) {
-      rgb[i] = colorMap256[j++] << 16 & 0xFF0000 | colorMap256[j++] << 8 & 0xFF00 | colorMap256[j++] & 0xFF;
-    }
-    bp = 0;
-    for (int y = 0; y < h; y++) {
-      for (int x = 0; x < w; x++) {
-        image.setRGB(x, y, rgb[bytes[bp++] & 0xFF]);
-      }
-    }
+    for (int i = 0, j = 0; i < 0x100; i++) rgb[i] =
+        colorMap256[j++] << 16 & 0xFF0000 | colorMap256[j++] << 8 & 0xFF00 | colorMap256[j++] & 0xFF | 0xFF000000;
+    IndexColorModel colorModel = new IndexColorModel(8, rgb.length, rgb, 0, false, -1, DataBuffer.TYPE_BYTE);
+    BufferedImage image = new BufferedImage(w, h, BufferedImage.TYPE_BYTE_INDEXED, colorModel);
+    DataBuffer imageBuffer = image.getRaster().getDataBuffer();
+    for (int i = 0; i < w * h; i++) imageBuffer.setElem(i, bytes[i] & 0xFF);
     return image;
   }
 

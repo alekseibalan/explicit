@@ -135,12 +135,14 @@ public class State implements AutoCloseable {
   }
 
   public BufferedImage diffuseMap(String file) {
-    return diffuseMap(image(file));
+    return diffuseMap(image(file), false);
   }
 
-  public BufferedImage diffuseMap(BufferedImage image) {
-    BufferedImage rgb = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_ARGB);
-    rgb.createGraphics().drawImage(image, 0, 0, null);
+  public BufferedImage diffuseMap(BufferedImage image, boolean mirrored) {
+    int w = image.getWidth();
+    int h = image.getHeight();
+    BufferedImage rgb = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+    rgb.createGraphics().drawImage(image, mirrored ? w : 0, 0, mirrored ? -w : w, h, null);
     return rgb;
   }
 
@@ -164,12 +166,16 @@ public class State implements AutoCloseable {
     // preprocess from Unity to nbsnk coordinates, invert z
     for (int i = 2; i < obj.vertex.length; i += 3) obj.vertex[i] *= -1;
     for (int i = 2; i < obj.normal.length; i += 3) obj.normal[i] *= -1;
+    invertCulling(obj);
+    return obj;
+  }
+
+  public void invertCulling(Obj obj) {
     for (int i = 0; i < obj.face.length; i += 9) {
       int[] a = Arrays.copyOfRange(obj.face, i, i + 3);
       System.arraycopy(obj.face, i + 3, obj.face, i, 3);
       System.arraycopy(a, 0, obj.face, i + 3, 3);
     }
-    return obj;
   }
 
   public BufferedImage image(String file) {

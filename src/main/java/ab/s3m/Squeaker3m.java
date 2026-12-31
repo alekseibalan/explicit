@@ -275,6 +275,9 @@ public class Squeaker3m implements Runnable, AutoCloseable {
     byte[] bytes = Files.readAllBytes(Paths.get("assets/test.s3m"));
     Squeaker3m squeaker = new Squeaker3m(S3mContainer.fromBytes(bytes));
     squeaker.open();
+    System.out.println("[enter]");
+    System.in.read();
+    squeaker.close();
   }
 
 }

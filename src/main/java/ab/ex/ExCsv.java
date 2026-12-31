@@ -29,6 +29,7 @@ import java.util.Objects;
  * Reads CSV in two public arrays s for Strings and i for ints, keeps a map of column names.
  */
 public class ExCsv {
+  private static final boolean switchGuard = true;
   final Map<String, Integer> headerId;
   final String[] header;
   public final String[][] s;
@@ -38,10 +39,9 @@ public class ExCsv {
     this("exc.csv");
   }
   public ExCsv(String filename) {
-    if (true) throw new Error();
+    if (switchGuard) throw new Error();
     byte[] csvBytes;
     try {
-      // FIXME: replace with exc.csv.gz resource
       csvBytes = Files.readAllBytes(Paths.get(filename));
     } catch (IOException e) {
       throw new UncheckedIOException(e);

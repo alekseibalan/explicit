@@ -56,6 +56,7 @@ public class Squeaker3mTest {
       list.add(player.row);
       player.run();
     }
+    player.close();
     Queue<Integer> queue = new ArrayDeque<>(list);
     int o = 0;
     List<Integer> rList = new ArrayList<>();

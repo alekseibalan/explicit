@@ -18,7 +18,6 @@
 package ab.ex.scene;
 
 import java.awt.AlphaComposite;
-import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBuffer;
@@ -65,7 +64,6 @@ public class Upclose implements Scene {
     if (timecode > 0x5900 - 0x5300) {
       // 2d
       screen.getGraphics().drawImage(background, 0, 0, null);
-      int t = (timecode >> 2) * 3 + (timecode & 3);
       int timeFade = 0x5A00 - 0x5300;
       if (timecode >= timeFade) Fade.blackout(screen, ((timecode - timeFade) >> 2) / (double) 0x38);
       return;
