@@ -17,6 +17,8 @@
 
 package ab.ex.scene;
 
+import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBuffer;
 import java.awt.image.IndexColorModel;
@@ -34,25 +36,31 @@ import ab.nbsnk.Engine3d;
 
 public class Refraction implements Scene {
 
+  private static final int ITER_MAX = 56;
+  private static final int ITER_MAX_COLOR = 163;
+
   enum A {TIMECODE, ID, A1, A2, A3, X, Z, LX, LY, LZ, L2X, L2Y, L2Z}
 
   int[][] motion;
   State state;
   BufferedImage background;
-  double[] cPath = new double[8];
+  BufferedImage tmpImage;
+  double[] cPath = new double[]{
+      0.285, 0.01, 0.45, 0.1428, -0.70176, -0.3842, -0.835, -0.2321,
+      -0.7269, 0.1889, 0, -0.8, 0.35, 0.35, 0.4, 0.4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, };
   Caption caption;
   UnityShape obj;
   Engine3d.Light light, light2;
   int frame = -1;
 
   void fillBackground(int timecode) {
-    int tcs = 6;
+    int tcs = 7; // 16 seeds per scene
     int th = timecode >> tcs;
     int tl = timecode & (1 << tcs) - 1;
     th = th % (cPath.length / 2) * 2;
     tl = tl / 4 * 3 + tl % 4;
 
-    int max = 56, w = background.getWidth(), h = background.getHeight();
+    int w = background.getWidth(), h = background.getHeight();
     double tci = (double) tl / (3 << tcs - 2);
     double cr = tci * cPath[(th + 2) % cPath.length] + (1 - tci) * cPath[th];
     double ci = tci * cPath[(th + 3) % cPath.length] + (1 - tci) * cPath[th + 1];
@@ -62,13 +70,13 @@ public class Refraction implements Scene {
       for (int x = 0; x < w; x++) {
         zr = (x - w / 2) * 0.01; zi = (y - h / 2) * 0.01;
         int iteration = 0;
-        while (zr * zr + zi * zi < 4 && iteration < max) {
+        while (zr * zr + zi * zi < 4 && iteration < ITER_MAX) {
             nr = zr * zr - zi * zi + cr;
             zi = 2.0 * zr * zi + ci;
             zr = nr;
             iteration++;
         }
-        buffer.setElem(y * 320 + x, iteration - max + 163); // or 15
+        buffer.setElem(y * 320 + x, iteration - ITER_MAX + ITER_MAX_COLOR); // or 15
       }
     }
   }
@@ -82,8 +90,26 @@ public class Refraction implements Scene {
     light.translation(m[A.LX.ordinal()], m[A.LY.ordinal()], -m[A.LZ.ordinal()]);
     light2.translation(m[A.L2X.ordinal()], m[A.L2Y.ordinal()], -m[A.L2Z.ordinal()]);
     state.engine3d.update();
+    DataBuffer buffer3d = state.screenImage.getRaster().getDataBuffer();
     fillBackground(timecode);
-    state.fillback(background);
+    state.fill(background, tmpImage);
+    DataBuffer buffer2d = tmpImage.getRaster().getDataBuffer();
+    for (int i = buffer3d.getSize() - 1; i >= 0; i--) {
+      int e = buffer3d.getElem(i);
+      if (e == 0) {
+        buffer3d.setElem(i, buffer2d.getElem(i));
+        continue;
+      }
+      buffer3d.setElem(i, e & ((e ^ -1) << 23 | 0x80FFFFFF));
+    }
+    Graphics2D graphics = tmpImage.createGraphics();
+    graphics.setColor(new Color(buffer2d.getElem(0)));
+    int width0 = tmpImage.getWidth();
+    int height0 = tmpImage.getHeight();
+    graphics.fillRect(0, 0, width0, height0);
+    graphics.drawImage(background, width0 / 8 + m[A.X.ordinal()] * width0 / 1000,
+        height0 / 8, width0 * 3 / 4, height0 * 3 / 4, null);
+    state.fillback(tmpImage);
     caption.update(timecode >> 2);
     // caption.drawImage(state.screenImage);
   }
@@ -117,8 +143,14 @@ public class Refraction implements Scene {
     int[] pal = state.pal("juliapal"); // 0-15, 100-163
     background = new BufferedImage(320, 180, BufferedImage.TYPE_BYTE_INDEXED,
         new IndexColorModel(8, pal.length, pal, 0, false, -1, DataBuffer.TYPE_BYTE));
+    tmpImage  = new BufferedImage(state.screenImage.getWidth(), state.screenImage.getHeight(),
+        BufferedImage.TYPE_INT_ARGB);
     Random random = new Random(0);
-    for (int i = 0; i < cPath.length; i++) cPath[i] = random.nextDouble() * 1.6 - 0.8;
+    for (int i = cPath.length / 4 - 1; i >= 0; i--) {
+      System.arraycopy(cPath, i * 2, cPath, i * 4 + 2, 2);
+      cPath[i * 4] = random.nextDouble() * 1.6 - 0.8;
+      cPath[i * 4 + 1] = random.nextDouble() * 1.6 - 0.8;
+    }
 
     this.state = state;
     obj = new UnityShape(state.engine3d, state.gvo("rock1", true));
